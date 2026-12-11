@@ -936,7 +936,7 @@ class FakeEngineBridge(context: Context) : EngineBridge {
 
     private fun export(request: JSONObject): JSONObject {
         session(request)
-        throw Refusal("unavailable", "Export requires the native Concat engine. This in-memory build cannot render video.")
+        throw Refusal("unavailable", "Export requires the native MaginCut video engine. This in-memory build cannot render video.")
     }
 
     /** A snapshot of what the preview draws: the open project's view. */

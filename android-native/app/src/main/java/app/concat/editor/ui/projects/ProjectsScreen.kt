@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -61,8 +62,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -71,10 +74,13 @@ import app.concat.editor.api.ClipKind
 import app.concat.editor.api.Commands
 import app.concat.editor.api.ProjectInfo
 import app.concat.editor.concat
+import app.concat.editor.ui.components.AccentButton
 import app.concat.editor.ui.components.ChoiceChip
 import app.concat.editor.ui.components.ConcatIcon
 import app.concat.editor.ui.components.IconAction
+import app.concat.editor.ui.components.MaginCutMark
 import app.concat.editor.ui.icons.ConcatIcons
+import app.concat.editor.ui.icons.MaginCutIcons
 import app.concat.editor.ui.secondsLabel
 import app.concat.editor.ui.theme.ConcatColors
 import app.concat.editor.ui.theme.ConcatType
@@ -348,19 +354,53 @@ fun ProjectsScreen(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize().background(ConcatColors.page).safeDrawingPadding(),
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B0913), ConcatColors.page, Color(0xFF090B12))))
+            .safeDrawingPadding(),
         contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("MaginCut", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
-                    IconAction(ConcatIcons.Settings, stringResource(R.string.common_settings), onSettings)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    MaginCutMark(size = 46.dp)
+                    Spacer(Modifier.width(Spacing.md))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "MaginCut",
+                            style = ConcatType.display.copy(fontSize = 24.sp, letterSpacing = (-0.6).sp),
+                            color = ConcatColors.fg,
+                        )
+                        Text(
+                            "MOBILE VIDEO STUDIO",
+                            style = ConcatType.badge.copy(letterSpacing = 1.2.sp),
+                            color = ConcatColors.accentCyan,
+                        )
+                    }
+                    IconAction(
+                        ConcatIcons.Settings,
+                        stringResource(R.string.common_settings),
+                        onSettings,
+                        tint = ConcatColors.fgMuted,
+                    )
                 }
                 if (ui.fake) {
-                    Text(stringResource(R.string.phoneProjects_inMemory), style = ConcatType.caption, color = ConcatColors.fgDim)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radii.md))
+                            .background(ConcatColors.warn.copy(alpha = 0.09f))
+                            .border(1.dp, ConcatColors.warn.copy(alpha = 0.26f), RoundedCornerShape(Radii.md))
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ConcatIcon(ConcatIcons.Info, tint = ConcatColors.warn, size = 18.dp)
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            stringResource(R.string.phoneProjects_inMemory),
+                            style = ConcatType.caption,
+                            color = ConcatColors.fgMuted,
+                        )
+                    }
                 }
             }
         }
@@ -377,9 +417,9 @@ fun ProjectsScreen(
         if (!ui.fake) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    QuickAction(ConcatIcons.Rows, stringResource(R.string.mediaPane_autoCaptions), Modifier.weight(1f), enabled = !ui.loading) { creating = "captions" }
+                    QuickAction(MaginCutIcons.Captions, stringResource(R.string.mediaPane_autoCaptions), Modifier.weight(1f), enabled = !ui.loading) { creating = "captions" }
                     QuickAction(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), Modifier.weight(1f), enabled = !ui.loading) { creating = "speech" }
-                    QuickAction(ConcatIcons.Slot, stringResource(R.string.mediaPane_templates), Modifier.weight(1f), enabled = !ui.loading) { templates = true }
+                    QuickAction(MaginCutIcons.Templates, stringResource(R.string.mediaPane_templates), Modifier.weight(1f), enabled = !ui.loading) { templates = true }
                 }
             }
         }
@@ -393,20 +433,30 @@ fun ProjectsScreen(
                 IconAction(if (searching) ConcatIcons.Close else ConcatIcons.Search, stringResource(if (searching) R.string.phoneProjects_stopSearching else R.string.phoneCommon_search), {
                     searching = !searching
                     if (!searching) query = ""
-                }, size = 20.dp)
+                }, size = 20.dp, tint = ConcatColors.accentCyan)
             }
         }
         if (searching) {
             item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query) { query = it } }
         }
-        if (!ui.loading && shown.isEmpty()) {
+        if (ui.loading && ui.projects.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    if (ui.projects.isEmpty()) stringResource(R.string.phoneProjects_none) else stringResource(R.string.phoneProjects_noMatch, query),
-                    style = ConcatType.body,
-                    color = ConcatColors.fgMuted,
-                    modifier = Modifier.padding(vertical = Spacing.xl),
-                )
+                Box(Modifier.fillMaxWidth().padding(vertical = Spacing.xl), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = ConcatColors.accent, strokeWidth = 2.dp)
+                }
+            }
+        } else if (shown.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                if (ui.projects.isEmpty()) {
+                    EmptyProjectsCard(stringResource(R.string.phoneProjects_none)) { creating = "" }
+                } else {
+                    Text(
+                        stringResource(R.string.phoneProjects_noMatch, query),
+                        style = ConcatType.body,
+                        color = ConcatColors.fgMuted,
+                        modifier = Modifier.padding(vertical = Spacing.xl),
+                    )
+                }
             }
         }
         items(shown, key = { it.info.path }) { card ->
@@ -471,24 +521,123 @@ fun ProjectsScreen(
 
 @Composable
 private fun NewProjectCard(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.xl)
     Box(
-        Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(Radii.xl))
-            .background(ConcatColors.launchRaised)
-            .border(1.dp, ConcatColors.line, RoundedCornerShape(Radii.xl))
+        Modifier.fillMaxWidth().height(184.dp).clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF21132F), Color(0xFF151326), Color(0xFF0F1D2A)),
+                ),
+            )
+            .border(
+                1.dp,
+                Brush.horizontalGradient(listOf(ConcatColors.accent.copy(alpha = 0.58f), ConcatColors.accentCyan.copy(alpha = 0.42f))),
+                shape,
+            )
             .clickable(onClickLabel = stringResource(R.string.start_newProject), onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
     ) {
-        Row(Modifier.padding(horizontal = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CircleShape).background(ConcatColors.accent), contentAlignment = Alignment.Center) {
-                ConcatIcon(ConcatIcons.Plus, tint = ConcatColors.onAccent, size = 28.dp)
+        HeroArtwork(Modifier.align(Alignment.CenterEnd).padding(end = Spacing.sm).width(112.dp).height(154.dp))
+        Column(
+            Modifier.fillMaxHeight().fillMaxWidth(0.52f).padding(start = Spacing.lg, top = Spacing.lg, bottom = Spacing.lg),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(ConcatColors.accentCyan))
+                Text(
+                    "YOUR NEXT CUT",
+                    style = ConcatType.badge.copy(letterSpacing = 1.15.sp),
+                    color = ConcatColors.accentCyan,
+                )
             }
-            Spacer(Modifier.width(Spacing.lg))
-            Column {
-                Text(stringResource(R.string.start_newProject), style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = ConcatColors.fg)
-                Spacer(Modifier.height(2.dp))
-                Text(stringResource(R.string.phoneProjects_newTagline), style = ConcatType.label, color = ConcatColors.fgMuted)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.start_newProject),
+                    style = ConcatType.title.copy(fontSize = 21.sp, letterSpacing = (-0.35).sp),
+                    color = ConcatColors.fg,
+                )
+                Text(
+                    stringResource(R.string.phoneProjects_newTagline),
+                    style = ConcatType.caption,
+                    color = ConcatColors.fgMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                Modifier.height(38.dp).clip(RoundedCornerShape(19.dp))
+                    .background(Brush.horizontalGradient(listOf(ConcatColors.accent, ConcatColors.accentViolet, ConcatColors.accentCyan)))
+                    .padding(horizontal = Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                ConcatIcon(MaginCutIcons.Cut, tint = ConcatColors.onAccent, size = 17.dp)
+                Text(stringResource(R.string.start_create), style = ConcatType.label, color = ConcatColors.onAccent)
+                ConcatIcon(ConcatIcons.ArrowUpRight, tint = ConcatColors.onAccent, size = 15.dp)
             }
         }
+    }
+}
+
+/** A tiny, illustrated edit screen: real MaginCut tools, not a stock promo image. */
+@Composable
+private fun HeroArtwork(modifier: Modifier = Modifier) {
+    Box(modifier) {
+        Box(
+            Modifier.align(Alignment.Center).size(116.dp).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(ConcatColors.accent.copy(alpha = 0.25f), ConcatColors.accentCyan.copy(alpha = 0.10f), Color.Transparent))),
+        )
+        val backShape = RoundedCornerShape(16.dp)
+        Box(
+            Modifier.align(Alignment.Center).offset(x = 7.dp, y = 4.dp).rotate(10f).size(width = 84.dp, height = 122.dp)
+                .clip(backShape).background(Color(0xFF141426))
+                .border(1.dp, ConcatColors.accentCyan.copy(alpha = 0.38f), backShape),
+        )
+        val cardShape = RoundedCornerShape(15.dp)
+        Column(
+            Modifier.align(Alignment.Center).offset(x = (-3).dp, y = 1.dp).rotate(-6f).size(width = 96.dp, height = 136.dp)
+                .clip(cardShape).background(Color(0xFF11111D))
+                .border(1.dp, Brush.verticalGradient(listOf(ConcatColors.accent.copy(alpha = 0.8f), ConcatColors.accentCyan.copy(alpha = 0.6f))), cardShape)
+                .padding(7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF12314A), Color(0xFF53265F), Color(0xFF151528)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.fillMaxSize().padding(7.dp)) {
+                    Box(Modifier.align(Alignment.TopStart).width(24.dp).height(3.dp).clip(CircleShape).background(ConcatColors.accentCyan))
+                    Box(Modifier.align(Alignment.BottomEnd).width(20.dp).height(3.dp).clip(CircleShape).background(ConcatColors.accent))
+                    ConcatIcon(ConcatIcons.Play, Modifier.align(Alignment.Center), tint = Color.White, size = 21.dp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                listOf(Color(0xFF27E7FF), Color(0xFF4964E8), Color(0xFF9B6BFF), Color(0xFFEF55F5), Color(0xFFB44EDF)).forEachIndexed { index, color ->
+                    Box(
+                        Modifier.weight(if (index == 2) 1.35f else 1f).height(10.dp)
+                            .clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.72f)),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(4, 8, 5, 12, 7, 10, 5, 13, 6, 9, 4, 11, 6, 8, 4).forEachIndexed { index, height ->
+                    Box(
+                        Modifier.weight(1f).height(height.dp).clip(CircleShape)
+                            .background(if (index < 8) ConcatColors.accentCyan.copy(alpha = 0.88f) else ConcatColors.accent.copy(alpha = 0.82f)),
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 1.dp).size(30.dp)
+                .clip(CircleShape).background(ConcatColors.launchRaised)
+                .border(1.dp, ConcatColors.lineStrong, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { ConcatIcon(MaginCutIcons.Sparkle, tint = ConcatColors.accent, size = 16.dp) }
     }
 }
 
@@ -496,16 +645,21 @@ private fun NewProjectCard(onClick: () -> Unit) {
 private fun DemoProjectCard(preparing: Boolean, enabled: Boolean, requiresNativeEngine: Boolean, onClick: () -> Unit) {
     val title = stringResource(if (preparing) R.string.phoneProjects_demoPreparing else R.string.phoneProjects_demoTitle)
     val note = stringResource(if (requiresNativeEngine) R.string.phoneProjects_demoNeedsEngine else R.string.phoneProjects_demoNote)
+    val shape = RoundedCornerShape(Radii.xl)
     Row(
-        Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(Radii.xl))
-            .background(Brush.linearGradient(listOf(Color(0xFF102129), Color(0xFF14171D))))
-            .border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.xl))
+        Modifier.fillMaxWidth().height(96.dp).clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF21162D), Color(0xFF111925), Color(0xFF102229))))
+            .border(1.dp, Brush.horizontalGradient(listOf(ConcatColors.accent.copy(alpha = 0.42f), ConcatColors.accentCyan.copy(alpha = 0.32f))), shape)
             .clickable(enabled = enabled && !preparing, onClickLabel = title, onClick = onClick)
             .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(ConcatColors.accentSoft), contentAlignment = Alignment.Center) {
-            ConcatIcon(ConcatIcons.CirclePlay, tint = ConcatColors.accent, size = 25.dp, label = title)
+        Box(
+            Modifier.size(48.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(ConcatColors.accentSoft, ConcatColors.accentCyanSoft))),
+            contentAlignment = Alignment.Center,
+        ) {
+            ConcatIcon(MaginCutIcons.Cut, tint = ConcatColors.accentCyan, size = 23.dp, label = title)
         }
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -517,7 +671,7 @@ private fun DemoProjectCard(preparing: Boolean, enabled: Boolean, requiresNative
             CircularProgressIndicator(modifier = Modifier.size(22.dp), color = ConcatColors.accent, strokeWidth = 2.dp)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(Color(0xFF316D72), Color(0xFF518879), Color(0xFFBB8C63)).forEach { color ->
+                listOf(Color(0xFF287D91), Color(0xFF7066C9), Color(0xFFE153E9)).forEach { color ->
                     Box(Modifier.width(8.dp).height(28.dp).clip(RoundedCornerShape(3.dp)).background(color))
                 }
             }
@@ -527,14 +681,21 @@ private fun DemoProjectCard(preparing: Boolean, enabled: Boolean, requiresNative
 
 @Composable
 private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, note: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.lg)
     Column(
-        modifier.height(88.dp).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)
+        modifier.height(84.dp).clip(shape)
+            .background(Brush.linearGradient(listOf(ConcatColors.launchRaised, Color(0xFF10121C))))
+            .border(1.dp, ConcatColors.line.copy(alpha = 0.8f), shape)
             .clickable(enabled = enabled, onClick = onClick).padding(Spacing.md),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(ConcatColors.raised), contentAlignment = Alignment.Center) {
-                ConcatIcon(icon, tint = if (enabled) ConcatColors.accent else ConcatColors.fgDim, size = 18.dp)
+            Box(
+                Modifier.size(32.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(ConcatColors.accentSoft, ConcatColors.accentCyanSoft))),
+                contentAlignment = Alignment.Center,
+            ) {
+                ConcatIcon(icon, tint = if (enabled) ConcatColors.accentCyan else ConcatColors.fgDim, size = 18.dp)
             }
             Spacer(Modifier.weight(1f))
             if (note != null) {
@@ -543,6 +704,26 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, no
             }
         }
         Text(label, style = ConcatType.label, color = if (enabled) ConcatColors.fg else ConcatColors.fgDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun EmptyProjectsCard(message: String, onCreate: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.xl)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(ConcatColors.launchRaised, Color(0xFF10121C))))
+            .border(1.dp, ConcatColors.line, shape).padding(Spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        MaginCutMark(size = 52.dp)
+        Text(message, style = ConcatType.body, color = ConcatColors.fgMuted, textAlign = TextAlign.Center)
+        AccentButton(
+            stringResource(R.string.start_newProject),
+            onCreate,
+            icon = MaginCutIcons.Cut,
+            height = 44.dp,
+        )
     }
 }
 
@@ -586,14 +767,21 @@ private fun ProjectTile(card: ProjectCard, allowSaveTemplate: Boolean, onOpen: (
             onLongClickLabel = stringResource(R.string.trackHeader_more),
         ),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(0.92f).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)) {
+        val frameShape = RoundedCornerShape(Radii.lg)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.82f).clip(frameShape)
+                .background(ConcatColors.launchPanel)
+                .border(1.dp, ConcatColors.lineStrong.copy(alpha = 0.75f), frameShape),
+        ) {
             if (card.thumbnail != null) {
                 Image(card.thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            } else {
                 Box(
-                    Modifier.fillMaxSize().background(ConcatColors.launchRaised),
-                    contentAlignment = Alignment.Center,
-                ) { ConcatIcon(ConcatIcons.Film, tint = Color.White.copy(alpha = 0.5f), size = 28.dp) }
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.60f))),
+                    ),
+                )
+            } else {
+                ProjectArtworkPlaceholder()
             }
             card.duration?.let {
                 Text(
@@ -639,6 +827,33 @@ private fun ProjectTile(card: ProjectCard, allowSaveTemplate: Boolean, onOpen: (
         Text(project.name, style = ConcatType.label.copy(fontSize = ConcatType.body.fontSize), color = ConcatColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp))
         Text(openedLabel(project.openedAt), style = ConcatType.caption, color = ConcatColors.fgDim, modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp))
+    }
+}
+
+@Composable
+private fun ProjectArtworkPlaceholder() {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(Color(0xFF17102B), Color(0xFF101A29), Color(0xFF11111D))),
+        ),
+    ) {
+        Box(
+            Modifier.align(Alignment.Center).size(126.dp).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(ConcatColors.accent.copy(alpha = 0.22f), ConcatColors.accentCyan.copy(alpha = 0.08f), Color.Transparent))),
+        )
+        MaginCutMark(Modifier.align(Alignment.Center), size = 54.dp)
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(8, 14, 10, 19, 12, 22, 11, 16, 8, 13, 19, 9, 14, 7).forEachIndexed { index, height ->
+                Box(
+                    Modifier.width(3.dp).height(height.dp).clip(CircleShape)
+                        .background(if (index < 7) ConcatColors.accentCyan.copy(alpha = 0.72f) else ConcatColors.accent.copy(alpha = 0.76f)),
+                )
+            }
+        }
     }
 }
 

@@ -7,7 +7,8 @@ The native phone app is built from Concat's Rust media engine
 (`src/crates/concat-mobile`) and the editor's JSON API (`concat-api`). The
 Compose app sends API calls through `EngineBridge` and attaches Concat's
 `Preview` to a native surface. It keeps Concat's project and media model,
-with MaginCut's charcoal/cyan visual direction and a bundled 9:16 demo reel.
+with MaginCut's charcoal, neon cyan, violet and magenta visual identity and
+a bundled 9:16 demo reel.
 
 ## Engine or in-memory development stand-in
 
@@ -51,9 +52,12 @@ Requirements: JDK 17, Android SDK 35, and NDK `28.2.13676358`.
 On Windows, set `JAVA_HOME` to Android Studio's `jbr` and point
 `local.properties` at the SDK (`sdk.dir=C:/Users/<you>/AppData/Local/Android/Sdk`).
 
-The app uses `app.concat.editor`, Concat's existing application id, so it can
-install over the existing app when signed with the corresponding key. Version
-codes continue the previous numbering (see `app/build.gradle.kts`).
+The visible app name is MaginCut. Its application id remains
+`app.concat.editor`, Concat's existing package id, so signed builds can
+install as updates without orphaning the current installation. New projects
+and exports use MaginCut-named folders; previously saved projects remain in
+the engine's recents. Version codes continue the previous numbering (see
+`app/build.gradle.kts`).
 
 ```sh
 # An x86_64 emulator build and CI's native export check (Smoke.kt):
@@ -62,6 +66,16 @@ codes continue the previous numbering (see `app/build.gradle.kts`).
 ../scripts/ci/smoke-android.sh --export ../src/crates/concat-media/fixtures/picture-starts-late.mov \
   app/build/outputs/apk/release/app-release.apk
 ```
+
+For a MaginCut-only test prerelease on a feature branch, dispatch the
+`mobile.yml` workflow for that ref with `publish_release=true`. It publishes
+a versioned arm64 APK to GitHub Releases only after the Android 11 and 15
+emulator checks pass. The APK uses the repository's signing key when it is
+configured; otherwise it keeps a run-specific debug signature. Download the
+APK from the release's Assets and open it on the phone, allowing your browser
+or file manager to install unknown apps if Android asks. If the signature
+does not match an existing install, back up projects before uninstalling:
+Android removes the app's private project files when it is uninstalled.
 
 ## Demo and editing UI
 
@@ -80,15 +94,19 @@ native Concat engine; no placeholder export is presented as a finished file.
 
 ## Design
 
-The phone layout keeps the preview above a zoomable timeline and tools along
-the bottom. MaginCut uses charcoal surfaces (`#08090C`, `#0B0D10`,
-`#14171D`), cyan (`#22D3EE`) for the accent/playhead, Inter, tabular timecodes,
-and touch-first controls.
+The home screen is a neon-accented project studio with a branded M mark,
+create flow, demo entry and recent-project cards. The editor keeps the preview
+above its zoomable timeline and tools along the bottom. MaginCut uses layered
+charcoal surfaces, cyan (`#27E7FF`), violet (`#9B6BFF`) and magenta
+(`#EF55F5`), Inter, tabular timecodes and touch-first controls.
 
 - `ui/theme/Theme.kt`: colour, type, spacing, radii, editor measurements,
   and motion tokens.
-- `ui/icons/ConcatIcons.kt` is generated, never edited: Concat's glyphs from
-  `src/crates/concat/ui/icons.slint` as `ImageVector`s. After a change to
+- `ui/components/MaginCutMark.kt`: the Compose wordmark mark used in the app;
+  `res/drawable/ic_magin_launcher.xml` is its launcher-safe vector counterpart.
+- `ui/icons/MaginCutIcons.kt`: hand-drawn home/create glyphs. The broader
+  `ui/icons/ConcatIcons.kt` is generated, never edited: Concat's editor glyphs
+  from `src/crates/concat/ui/icons.slint` as `ImageVector`s. After a change to
   `icons.slint`, run `python android-native/scripts/icons_from_slint.py`.
 - The timeline filmstrips and waveforms come from `media.filmstrip` and
   `media.peaks` through `media/MediaCache.kt`, an in-memory LRU cache.

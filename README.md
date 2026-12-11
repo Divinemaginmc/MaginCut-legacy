@@ -25,7 +25,7 @@ The release variant refuses to build without the native engine. See [`android-na
 
 ## Product direction
 
-The interface uses charcoal surfaces, cyan actions, a 9:16 preview with safe-zone guides, tabular timecodes, and touch-first timeline controls. The bundled demo media is generated locally and included as three short H.264 video clips.
+The interface uses charcoal surfaces with neon cyan, violet and magenta accents, a 9:16 preview with safe-zone guides, tabular timecodes, and touch-first timeline controls. The home studio has a custom MaginCut mark, quick-start actions and recent-project cards. The bundled demo media is included as three short H.264 clips.
 
 ## License & attribution
 

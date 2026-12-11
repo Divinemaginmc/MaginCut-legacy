@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,7 @@ import app.concat.editor.api.VersionInfo
 import app.concat.editor.concat
 import app.concat.editor.models.sizeLabel
 import app.concat.editor.ui.Palette
+import app.concat.editor.ui.components.MaginCutMark
 import app.concat.editor.ui.editor.ModelFacts
 import app.concat.editor.ui.icons.ConcatIcons
 import java.io.File
@@ -97,11 +100,16 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
     LaunchedEffect(Unit) { model.load() }
     BackHandler(onBack = onBack)
 
-    Column(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B0913), Palette.background)))
+            .safeDrawingPadding(),
+    ) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(ConcatIcons.ChevronLeft, contentDescription = stringResource(R.string.phoneCommon_back), tint = Palette.text)
             }
+            MaginCutMark(Modifier.padding(end = 8.dp), size = 30.dp)
             Text(stringResource(R.string.common_settings), color = Palette.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         }
         LazyColumn(
@@ -125,19 +133,19 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.surface).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    About(stringResource(R.string.phoneSettings_app), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    About(stringResource(R.string.phoneSettings_app), "MaginCut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     // What a bug report needs, kept off the screen: copied whole.
                     val context = LocalContext.current
                     var copied by remember { mutableStateOf(false) }
                     TextButton(onClick = {
                         val details = listOf(
-                            "Concat ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            "MaginCut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                             "Engine ${version?.concat ?: "?"}, API ${version?.apiVersion ?: "?"}" + if (model.fake) ", in memory" else "",
                             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
                             "ABI ${android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "?"}",
                         ).joinToString("\n")
                         context.getSystemService(android.content.ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("Concat", details))
+                            .setPrimaryClip(ClipData.newPlainText("MaginCut", details))
                         copied = true
                     }) {
                         Text(stringResource(if (copied) R.string.phoneSettings_copied else R.string.phoneSettings_copyDetails))
@@ -178,7 +186,7 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
     }
 }
 
-/** The app's language: the phone's own, or one of the 27 Concat speaks. */
+/** The app's language: the phone's own, or one of the 27 MaginCut speaks. */
 @Composable
 private fun LanguageRow() {
     val context = LocalContext.current

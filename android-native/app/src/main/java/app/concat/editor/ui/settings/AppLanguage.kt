@@ -15,7 +15,7 @@ import java.util.Locale
  * The app's language: the phone's own unless one is picked in Settings.
  *
  * On Android 13 and later the pick is the system's per-app language, the same
- * one the phone's Settings › Apps › Concat › Language shows, and the system
+ * one the phone's Settings › Apps › MaginCut › Language shows, and the system
  * keeps it. Before 13 the app keeps it and lays it over each context it is
  * given, so the screens and the strings read off the app's context agree.
  */

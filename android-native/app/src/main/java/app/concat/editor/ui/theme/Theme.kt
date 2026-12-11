@@ -25,34 +25,36 @@ import app.concat.editor.R
 import app.concat.editor.api.ClipKind
 
 /*
- * Concat's identity on the phone: the desktop's dark theme
- * (src/crates/concat/ui/theme/dark.slint) as Compose tokens, tuned to
- * MaginCut's charcoal surfaces and cyan accent.
+ * MaginCut's phone identity: charcoal surfaces, violet shadows, and a
+ * restrained cyan-to-magenta neon system for creation and playback.
  */
 
-/** MaginCut's dark surfaces, cyan accent, text and status colours. */
+/** MaginCut's dark surfaces, neon accents, text and status colours. */
 object ConcatColors {
-    val page = Color(0xFF0B0D10)
-    val launchPanel = Color(0xFF0B0D10)
-    val launchRaised = Color(0xFF14171D)
-    val launchField = Color(0xFF14171D)
-    val fieldActive = Color(0xFF1A1E24)
-    val panel = Color(0xFF14171D)
-    val raised = Color(0xFF14171D)
-    val well = Color(0xFF08090C)
-    val line = Color(0xFF232832)
-    val lineStrong = Color(0xFF303742)
+    val page = Color(0xFF090910)
+    val launchPanel = Color(0xFF0E0D17)
+    val launchRaised = Color(0xFF151421)
+    val launchField = Color(0xFF11111B)
+    val fieldActive = Color(0xFF1C1A2A)
+    val panel = Color(0xFF14131F)
+    val raised = Color(0xFF191824)
+    val well = Color(0xFF07070D)
+    val line = Color(0xFF282637)
+    val lineStrong = Color(0xFF3A354C)
 
-    val fg = Color(0xFFF5F5F7)
-    val fgMuted = Color(0xFFA1A1A6)
-    val fgDim = Color(0xFF6E6E73)
+    val fg = Color(0xFFF7F5FF)
+    val fgMuted = Color(0xFFB5B1C4)
+    val fgDim = Color(0xFF777388)
     val fgHot = Color(0xFFFFFFFF)
 
-    val accent = Color(0xFF22D3EE)
-    val accentHover = Color(0xFF67E8F9)
-    val accentSoft = Color(0x3322D3EE)
-    /** Dark ink on cyan actions for clear contrast. */
-    val onAccent = Color(0xFF06272C)
+    val accent = Color(0xFFEF55F5)
+    val accentHover = Color(0xFFFF91FA)
+    val accentSoft = Color(0x33EF55F5)
+    val accentCyan = Color(0xFF27E7FF)
+    val accentCyanSoft = Color(0x3327E7FF)
+    val accentViolet = Color(0xFF9B6BFF)
+    /** Dark ink on neon actions for clear contrast. */
+    val onAccent = Color(0xFF19091C)
 
     val green = Color(0xFF30D158)
     val warn = Color(0xFFFFB340)
@@ -127,11 +129,11 @@ object Spacing {
 
 /** Corner radii. */
 object Radii {
-    val xs = 4.dp
-    val sm = 6.dp
-    val md = 10.dp
-    val lg = 14.dp
-    val xl = 20.dp
+    val xs = 5.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 18.dp
+    val xl = 24.dp
 }
 
 /** The editor's fixed measurements (MOBILE_DESIGN.md). */

@@ -101,8 +101,9 @@ jobs:
       ref: ${{ needs.check.outputs.tag }}
     secrets: inherit
 
-  # `sign` is the one thing that puts the repository's Android key into a
-  # run; a pull request's build of mobile.yml never gets it.
+  # `sign` puts the repository's Android key into a full-release run; an
+  # explicitly published mobile.yml test prerelease also signs with that key
+  # when it is configured. A pull request's phone build never gets it.
   phones:
     needs: [check, engine]
     uses: ./.github/workflows/mobile.yml

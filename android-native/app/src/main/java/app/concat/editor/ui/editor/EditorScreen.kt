@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -70,6 +71,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -265,7 +267,15 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                     val roomW = maxWidth - 24.dp
                     val roomH = maxHeight
                     val (w, h) = if (roomW / roomH > aspect) Pair(roomH * aspect, roomH) else Pair(roomW, roomW / aspect)
-                    Box(Modifier.size(w, h).background(Color.Black)) {
+                    val previewShape = RoundedCornerShape(Radii.lg)
+                    Box(
+                        Modifier.size(w, h).clip(previewShape).background(Color.Black)
+                            .border(
+                                1.dp,
+                                Brush.horizontalGradient(listOf(ConcatColors.accentCyan.copy(alpha = 0.58f), ConcatColors.accent.copy(alpha = 0.58f))),
+                                previewShape,
+                            ),
+                    ) {
                         PreviewSurface(model, Modifier.fillMaxSize())
                         if (!model.hasNativeEngine) {
                             Text(
@@ -508,7 +518,7 @@ private fun TopBar(
     onExport: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(Dimens.topBar).padding(horizontal = Spacing.xs),
+        Modifier.fillMaxWidth().height(Dimens.topBar).background(ConcatColors.launchPanel).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAction(ConcatIcons.Close, stringResource(R.string.phoneEditor_saveAndClose), onClose)
@@ -517,7 +527,8 @@ private fun TopBar(
         }
         if (resolution.isNotEmpty()) {
             Box(
-                Modifier.height(44.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
+                Modifier.height(44.dp).clip(RoundedCornerShape(Radii.sm))
+                    .border(1.dp, ConcatColors.accentCyan.copy(alpha = 0.42f), RoundedCornerShape(Radii.sm))
                     .clickable(onClickLabel = stringResource(R.string.phoneEditor_exportSettings), onClick = onExport).padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -561,7 +572,12 @@ private fun Transport(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier.weight(1f),
             )
-            IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, stringResource(if (playing) R.string.previewPane_pause else R.string.previewPane_play), onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
+            NeonPlayAction(
+                playing = playing,
+                enabled = duration > 0,
+                label = stringResource(if (playing) R.string.previewPane_pause else R.string.previewPane_play),
+                onClick = onPlay,
+            )
             Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (keyframe != null && availableWidth >= 340.dp) {
                     IconAction(
@@ -579,6 +595,29 @@ private fun Transport(
                     tint = if (fullscreen) ConcatColors.accent else ConcatColors.fg)
             }
         }
+    }
+}
+
+@Composable
+private fun NeonPlayAction(playing: Boolean, enabled: Boolean, label: String, onClick: () -> Unit) {
+    val shape = CircleShape
+    Box(
+        Modifier.size(44.dp).clip(shape)
+            .background(
+                Brush.linearGradient(
+                    if (enabled) listOf(ConcatColors.accent, ConcatColors.accentViolet, ConcatColors.accentCyan)
+                    else listOf(ConcatColors.raised, ConcatColors.raised),
+                ),
+            )
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        ConcatIcon(
+            if (playing) ConcatIcons.Pause else ConcatIcons.Play,
+            tint = if (enabled) ConcatColors.onAccent else ConcatColors.fgDim,
+            size = 18.dp,
+            label = label,
+        )
     }
 }
 

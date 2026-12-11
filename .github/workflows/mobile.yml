@@ -1,13 +1,14 @@
 name: Build for phones
 
-# Builds Concat for Android and uploads the app, named like the desktop
-# bundles from build-app.yml:
+# Builds MaginCut for Android and uploads the app, named like the desktop
+# bundles from build-app.yml for the full product release:
 #
 #   Android  arm64  -> Concat-<version>-android-arm64.apk
 #
 # Reusable, the way build-app.yml is: release.yml calls it on every tag,
 # so a release carries the phone beside the desktops. Pull requests build
-# here directly.
+# here directly. A manual dispatch can additionally publish a MaginCut-only
+# test prerelease after both Android emulator checks pass.
 #
 # The phone is cross-compiled - the Android job runs on Linux with the
 # NDK - and the two native libraries that cannot be fetched prebuilt for a
@@ -20,13 +21,14 @@ name: Build for phones
 # src/scripts/mobile-env.sh is the one description of the build
 # environment, here and on a developer's machine.
 #
-# The APK is built under a key made for the run, and a release (the `sign`
-# input, which release.yml alone passes) signs it over again with the
+# The APK is built under a key made for the run. The full release (`sign`)
+# and an explicitly published test prerelease re-sign it with the
 # repository's key, ANDROID_KEYSTORE (the keystore, base64),
 # ANDROID_KEYSTORE_PASSWORD, and optionally ANDROID_KEY_ALIAS and
 # ANDROID_KEY_PASSWORD, in a step of its own after the build: the key
 # never sits in the environment of the build and the several hundred build
-# scripts it runs, and a pull request's run never sees it at all.
+# scripts it runs, and a pull request's run never sees it at all. If the
+# repository key is unset, the APK keeps its run-specific debug signature.
 #
 # No phone build passes unless it starts on a phone. The Android app is
 # installed on an emulator of Android 11 (API 30, where #312's preview
@@ -76,6 +78,12 @@ on:
       - "docs/**"
       - "scripts/readme/**"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a MaginCut Android test prerelease after the device checks pass
+        required: false
+        default: false
+        type: boolean
 
 # Keyed by the calling workflow too, so a call from a release never shares
 # a group with a pull request's run. A pull request's run is superseded by
@@ -129,7 +137,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' src/Cargo.toml | head -1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Building Concat $version for ${{ matrix.target }}"
+          echo "Building MaginCut $version for ${{ matrix.target }}"
       # The toolchain src/rust-toolchain.toml pins, installed by name, with
       # the phone's standard library.
       - name: The pinned toolchain
@@ -230,12 +238,13 @@ jobs:
           ls -l "$APK"
 
       # A release's APK is signed over again with the repository's key, so
-      # it installs over the build before it. Only a release asks (`sign`);
-      # the key and its password reach this one step, the password through
-      # the environment and never the command line, and the keystore is
-      # removed once the signature is on. apksigner replaces the run's
-      # signature rather than adding to it. A release with no key set keeps
-      # the run's key and says so in the run's annotations.
+      # it installs over the build before it. The full release asks (`sign`);
+      # a manually published MaginCut prerelease also signs when the key is
+      # configured. The key and password reach only this step, the password
+      # through the environment and never the command line, and the keystore
+      # is removed once the signature is on. apksigner replaces the run's
+      # signature rather than adding to it. Without a key, the APK keeps its
+      # run-specific debug signature and the job says so in its annotations.
       #
       # apksigner is told everything it would otherwise stop and ask for:
       # which key (ANDROID_KEY_ALIAS, or the keystore's first alias, which
@@ -243,7 +252,7 @@ jobs:
       # the keystore's, which is what a key made with the keystore has).
       # A prompt on a runner is a step that waits for its timeout.
       - name: Sign with the repository's key
-        if: inputs.sign && matrix.ship
+        if: matrix.ship && (inputs.sign || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
         timeout-minutes: 10
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
@@ -446,3 +455,64 @@ jobs:
           name: smoke-android-api${{ matrix.api }}
           path: smoke-android/
           if-no-files-found: warn
+
+  # A standalone MaginCut-only prerelease for trying the current Android UI.
+  # It deliberately does not use a `v*` tag, so it cannot start the full
+  # cross-platform Concat release workflow.
+  publish-android-prerelease:
+    name: Publish MaginCut Android prerelease
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    needs: [android, android-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Concat-android-arm64
+          path: apk
+
+      - name: Prepare the MaginCut APK
+        id: apk
+        run: |
+          set -euo pipefail
+          source=$(find apk -type f -name 'Concat-*-android-arm64.apk' -print -quit)
+          test -n "$source"
+          filename=${source##*/}
+          version=${filename#Concat-}
+          version=${version%-android-arm64.apk}
+          mkdir -p release
+          cp "$source" "release/MaginCut-$version-android-arm64.apk"
+          (cd release && sha256sum "MaginCut-$version-android-arm64.apk" > "MaginCut-$version-android-arm64.apk.sha256")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          ls -l release
+
+      - name: Publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          BRANCH: ${{ github.ref_name }}
+          TARGET: ${{ github.sha }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          tag="magincut-android-$VERSION-${GITHUB_RUN_NUMBER}-$ATTEMPT"
+          title="MaginCut Android $VERSION (test build ${GITHUB_RUN_NUMBER}.${ATTEMPT})"
+          cat > release-notes.md <<EOF
+          MaginCut's native Android test build, built from \`$BRANCH\` at \`$TARGET\`.
+
+          The arm64 APK passed the Android build, and the companion x86_64 build passed launch and export checks on Android 11 and Android 15 emulators.
+
+          The APK uses the repository's signing key when configured; otherwise it keeps a run-specific debug signature. If Android refuses to update an existing MaginCut install, back up projects before uninstalling: Android removes the app's private project files on uninstall.
+
+          To install, download the APK from Assets to your Android phone and open it. Allow your browser or file manager to install unknown apps if Android asks.
+          EOF
+          gh release create "$tag" \
+            release/MaginCut-*-android-arm64.apk \
+            release/MaginCut-*-android-arm64.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$TARGET" \
+            --title "$title" \
+            --notes-file release-notes.md \
+            --prerelease

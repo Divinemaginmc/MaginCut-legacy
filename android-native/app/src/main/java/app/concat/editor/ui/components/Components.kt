@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -94,7 +95,12 @@ fun AccentButton(
         modifier
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(if (enabled) ConcatColors.accent else ConcatColors.raised)
+            .background(
+                Brush.horizontalGradient(
+                    if (enabled) listOf(ConcatColors.accent, ConcatColors.accentViolet, ConcatColors.accentCyan)
+                    else listOf(ConcatColors.raised, ConcatColors.raised),
+                ),
+            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
@@ -201,11 +207,19 @@ fun ToolPanel(
     padding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.xs),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val panelShape = RoundedCornerShape(topStart = Radii.xl, topEnd = Radii.xl)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = Radii.xl, topEnd = Radii.xl))
+            .clip(panelShape)
             .background(ConcatColors.launchPanel)
+            .border(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(ConcatColors.accentCyan.copy(alpha = 0.4f), ConcatColors.accent.copy(alpha = 0.4f)),
+                ),
+                panelShape,
+            )
             // Taps on the panel stay on the panel, never reaching the timeline below.
             .clickable(remember { MutableInteractionSource() }, indication = null) {},
     ) {
@@ -258,11 +272,14 @@ fun ToolButton(
     enabled: Boolean = true,
     width: Dp = 64.dp,
 ) {
+    val shape = RoundedCornerShape(Radii.md)
     Column(
         modifier
             .widthIn(min = width)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(Radii.md))
+            .clip(shape)
+            .background(if (active) ConcatColors.accentSoft else Color.Transparent)
+            .border(if (active) 1.dp else 0.dp, if (active) ConcatColors.accent.copy(alpha = 0.55f) else Color.Transparent, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true, color = ConcatColors.accent),
