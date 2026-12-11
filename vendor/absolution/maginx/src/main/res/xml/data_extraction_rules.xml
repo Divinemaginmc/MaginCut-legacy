@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: cloud backup = chats + settings (small); phone-to-phone transfer also carries images and files. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <include domain="file" path="threads/" />
+    <include domain="sharedpref" path="maginx.xml" />
+  </cloud-backup>
+  <device-transfer>
+    <include domain="file" path="threads/" />
+    <include domain="file" path="images/" />
+    <include domain="file" path="photos/" />
+    <include domain="file" path="library/" />
+    <include domain="sharedpref" path="maginx.xml" />
+  </device-transfer>
+</data-extraction-rules>

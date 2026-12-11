@@ -1,0 +1,45 @@
+name: MCP plugin probe
+
+# Connects to every plugin published in the Owner Console with the app's own plugin code (no Android needed).
+# Runs when this file or the probe changes on a push.
+on:
+  push:
+    paths:
+      - '.github/workflows/mcp-probe.yml'
+      - 'tools/mcp_probe/**'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Kotlin compiler
+        run: |
+          curl -fsSL -o kc.zip https://github.com/JetBrains/kotlin/releases/download/v2.2.21/kotlin-compiler-2.2.21.zip
+          unzip -q kc.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+      - name: Published plugins
+        run: |
+          curl -fsS -X POST 'https://ykutypzblaanhvxzrmar.supabase.co/rest/v1/rpc/mx_remote' \
+            -H 'apikey: sb_publishable_AsnfV4X9pxGyUzEoa8h8yA_pJvjLh4W' -H 'Content-Type: application/json' \
+            -d '{"p_install":null,"p_ver":0}' \
+            | jq -r '.plugins[] | [.id, .url, (.transport // "auto")] | @tsv' > plugins.tsv
+          cut -f1 plugins.tsv
+      - name: Compile the app's plugin code + probe
+        run: |
+          kotlinc -nowarn \
+            maginx/src/main/java/com/absolute/maginx/plugins/*.kt \
+            maginx/src/main/java/com/absolute/maginx/linux/LinuxRules.kt \
+            maginx/src/main/java/com/absolute/maginx/linux/Linux.kt \
+            maginx/src/main/java/com/absolute/maginx/linux/LinuxServer.kt \
+            tools/kt/stubs/*.kt \
+            tools/mcp_probe/Probe.kt \
+            -d probe.jar
+      - name: Refresh every plugin like a phone does
+        run: java -cp "probe.jar:$RUNNER_TEMP/kotlinc/lib/kotlin-stdlib.jar" com.absolute.maginx.plugins.ProbeKt plugins.tsv

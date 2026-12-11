@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ⚑ LANDMARK Storage engine · Android auto-backup (API 23–30). v-2:2: real rules instead of the sample.
+     Backed up: settings, memories database, vault media. Excluded: secrets, tokens, big re-downloadable
+     files. Caches and no_backup/ are never backed up by Android. Keep in sync with data_extraction_rules. -->
+<full-backup-content>
+    <include domain="sharedpref" path="."/>
+    <include domain="database" path="."/>
+    <include domain="file" path="."/>
+    <!-- Secrets & device-bound data (Keystore keys don't move to a new phone; tokens go stale). -->
+    <exclude domain="sharedpref" path="magin_ai_keys.xml"/>
+    <exclude domain="sharedpref" path="absolution_vault_secrets.xml"/>
+    <exclude domain="sharedpref" path="absolution_owner.xml"/>
+    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Preferences.xml"/>
+    <exclude domain="sharedpref" path="meme_feed.xml"/>
+    <!-- Big re-downloadable files (AI models, voice packs, film): never fill the user's backup. -->
+    <exclude domain="file" path="kokoro_voice_pack/"/>
+    <exclude domain="file" path="magin_ai_core/"/>
+    <exclude domain="file" path="offline_llm/"/>
+    <exclude domain="file" path="film/"/>
+    <exclude domain="file" path="voice_cache/"/>
+</full-backup-content>

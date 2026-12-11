@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy: Absolution</title>
+<meta name="theme-color" content="#0b0410">
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4e9f0;background:#0b0410;line-height:1.6;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:30px 22px 60px}
+h1{color:#ff8fc8;letter-spacing:2px}
+h2{margin-top:28px;font-size:20px}
+p,li{color:#d9c6d1}
+a{color:#ff8fc8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="/">← Absolution</a></p>
+<h1>Privacy</h1>
+<p>Last updated 3 December 2026. This page explains, in plain words, what the Absolution Android app stores and how to delete it.</p>
+
+<h2>Your account</h2>
+<p>You sign in with Google through Firebase Authentication, or use guest mode. The app uses your account to show your name and photo and to keep your progress.</p>
+
+<h2>Chat</h2>
+<ul>
+<li>Messages are sent through public MQTT brokers.</li>
+<li>Direct messages between phones that both run version v-2:2 or newer are end-to-end encrypted, so the brokers can't read them.</li>
+<li>Group room messages are not end-to-end encrypted yet, so don't share secrets in rooms.</li>
+<li>Your chat history is stored on your phone.</li>
+</ul>
+
+<h2>Photos and media</h2>
+<ul>
+<li>By default, GPS location is removed from photos before you share them. You can change this under Settings → Help, privacy &amp; data.</li>
+<li>Videos never play by themselves.</li>
+<li>GIFs and stickers come from KLIPY and GIPHY.</li>
+<li>Games in the Arcade come from GamePix.</li>
+</ul>
+
+<h2>MAGIN-X (AI)</h2>
+<p>When you talk to MAGIN-X, your messages are sent to AI providers (NVIDIA, Groq, Pollinations) to create answers and voices. MAGIN-X's memory of you is stored encrypted, in a backup linked to a hashed ID rather than your name.</p>
+
+<h2>Diagnostics</h2>
+<p>The app sends basic usage and crash information, such as app version, device model and online status, to help fix problems. When you use Report a problem, your report is sent to the app owner.</p>
+
+<h2>Delete your account and data</h2>
+<p>In the app, open Settings → Help, privacy &amp; data → Delete account, then type DELETE. This deletes:</p>
+<ul>
+<li>your server data (stats, progress and the MAGIN-X memory backup);</li>
+<li>your sign-in account for this app;</li>
+<li>everything stored on your phone.</li>
+</ul>
+<p>If you can't open the app, ask for deletion through the contact below.</p>
+
+<h2>Children</h2>
+<p>Absolution is not made for children under 13.</p>
+
+<h2>Contact</h2>
+<p>Use Settings → Help, privacy &amp; data → Report a problem in the app.</p>
+</div>
+</body>
+</html>

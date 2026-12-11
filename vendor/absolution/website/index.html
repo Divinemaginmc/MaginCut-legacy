@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14040D">
+<meta name="description" content="ABSOLUTE MAGIN — a neon-anime memory vault, 16,000+ game Arcade, AI chat, and a real-time anime battle trailer. Built from the open-source Manux repository.">
+<title>ABSOLUTE MAGIN — Neon Anime Memory Vault</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%9C%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ======================= NAV ======================= -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Absolute Magin home">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="navGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FF2E9A"/><stop offset=".5" stop-color="#C04BFF"/><stop offset="1" stop-color="#2BE4FF"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 2 L60 18 V46 L32 62 L4 46 V18 Z" fill="none" stroke="url(#navGrad)" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M32 14 L46 24 V38 L32 48 L18 38 V24 Z" fill="url(#navGrad)" opacity=".22"/>
+        <path d="M22 44 L32 20 L42 44 M25.5 36 H38.5" fill="none" stroke="url(#navGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">ABSOLUTE<br><i>MAGIN</i></span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#apps">Apps</a>
+      <a href="#trailer">Trailer</a>
+      <a href="#gallery">Screenshots</a>
+      <a href="#ideas">Ideas</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost" href="https://github.com/jevibeapexer/Manux" target="_blank" rel="noopener">Repository</a>
+      <a class="btn btn-primary" href="#download">Get the APK</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= HERO ======================= -->
+<section class="hero" id="top">
+  <div class="hero-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+  <div class="hero-inner">
+    <div class="hero-copy reveal">
+      <span class="eyebrow"><span class="pulse-dot"></span> Open-source · Built from the Manux repository</span>
+      <h1 class="hero-title">
+        <span class="grad-text">ABSOLUTE</span><br>
+        <span class="grad-text grad-text-2">MAGIN</span>
+      </h1>
+      <p class="hero-sub">A neon-anime memory vault for Android — save photos, writings and YouTube
+        clips, play <b>16,000+ HTML5 games</b> in the Arcade, chat with an on-device AI,
+        and watch a real-time anime battle trailer. Everything in one dark, glowing app.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="#download">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55l3.3-3.3 1.4 1.42L12 17.4l-4.7-4.73 1.4-1.42 3.3 3.3V3z"/><path d="M5 19h14v2H5z"/></svg>
+          Download the APK
+        </a>
+        <a class="btn btn-ghost btn-lg" href="#trailer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          Watch the trailer
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b data-count="16000">16,000+</b><span>Arcade games</span></div>
+        <div class="stat"><b data-count="5">5</b><span>minute real-time trailer</span></div>
+        <div class="stat"><b data-count="100">100%</b><span>offline AI memory</span></div>
+      </div>
+    </div>
+    <div class="hero-art reveal">
+      <div class="hero-frame">
+        <img src="assets/hero.jpg" alt="Anime hero art — Absolute Magin" class="hero-img">
+        <div class="hero-frame-glow" aria-hidden="true"></div>
+        <div class="hero-tag">
+          <span class="dot live"></span> Your picture · Absolute Magin
+        </div>
+      </div>
+      <div class="float-chip chip-1">⚔️ Battle Arcade</div>
+      <div class="float-chip chip-2">🎬 Cinema Mode</div>
+      <div class="float-chip chip-3">✨ Magin AI</div>
+    </div>
+  </div>
+  <a class="scroll-hint" href="#features" aria-label="Scroll down">
+    <span></span>
+  </a>
+</section>
+
+<!-- ======================= MARQUEE ======================= -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Memory Vault</span><span>•</span><span>Arcade</span><span>•</span><span>Magin AI</span><span>•</span>
+    <span>YouTube Mini Player</span><span>•</span><span>Picture-in-Picture</span><span>•</span>
+    <span>Mesh Chat</span><span>•</span><span>Cinema Trailer</span><span>•</span><span>Neon Anime UI</span><span>•</span>
+    <span>Memory Vault</span><span>•</span><span>Arcade</span><span>•</span><span>Magin AI</span><span>•</span>
+    <span>YouTube Mini Player</span><span>•</span><span>Picture-in-Picture</span><span>•</span>
+    <span>Mesh Chat</span><span>•</span><span>Cinema Trailer</span><span>•</span><span>Neon Anime UI</span><span>•</span>
+  </div>
+</div>
+
+<!-- ======================= FEATURES ======================= -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="kicker">✦ The Experience</span>
+      <h2>One app. A whole <span class="grad-text">neon universe.</span></h2>
+      <p>Every feature of Absolute Magin, polished into a dark anime-inspired interface that feels like a game — because it is one.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#FF2E9A;--c2:#C04BFF">🗃️</div>
+        <h3>Memory Vault</h3>
+        <p>Save photos, writings, YouTube clips, notes and self-reminders in one fast, searchable dark vault — backed up with a local cipher code.</p>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#C04BFF;--c2:#2BE4FF">🎮</div>
+        <h3>Arcade · 16,000+ Games</h3>
+        <p>A curated GamePix feed streams thousands of HTML5 games into a full-screen responsive player — load-more paging, categories, offline cache.</p>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#2BE4FF;--c2:#FF2E9A">🎬</div>
+        <h3>Cinema & Trailer</h3>
+        <p>A 5-minute real-time anime battle trailer rendered live in Three.js + Web Audio — zero video files, pure GPU cinema, with a custom soundtrack.</p>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#FFB347;--c2:#FF2E9A">🤖</div>
+        <h3>Magin AI</h3>
+        <p>An on-device personality with Gemini Nano and Transformers.js for offline answers, plus an online MAGIN-X chain that fails over between AIs.</p>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#2BE4FF;--c2:#C04BFF">📺</div>
+        <h3>Mini Player &amp; PiP</h3>
+        <p>A draggable, resizable floating YouTube player with true video proportions — and system Picture-in-Picture when you leave the app.</p>
+      </article>
+      <article class="feature-card reveal">
+        <div class="feature-ic" style="--c1:#FF2E9A;--c2:#FFB347">💬</div>
+        <h3>Lounge &amp; Mesh Chat</h3>
+        <p>Real-time chat with emoji, memes and a live 3D mobs stage — synced account-bound across devices through a Gun.js mesh relay.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= APPS ======================= -->
+<section class="section section-alt" id="apps">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="kicker">📦 The Collection</span>
+      <h2>All apps made by <span class="grad-text">Absolute Magin</span></h2>
+      <p>Every project in the Manux repository — from the flagship Android app to the web app, arcade, trailer and owner dashboard.</p>
+    </div>
+    <div class="app-grid">
+      <article class="app-card reveal app-card-lg">
+        <div class="app-badge"> flagship </div>
+        <div class="app-art app-art-1" aria-hidden="true">
+          <span class="app-emoji">🗡️</span>
+          <div class="app-art-glow"></div>
+        </div>
+        <div class="app-body">
+          <h3>Absolute Magin <span class="app-tag">Android App</span></h3>
+          <p>The flagship app — a YouTube-inspired dark memory vault with Google Sign-In, Firestore sync,
+            local AI, the Arcade, chat and the full Neon Anime theme. Installable APK built automatically on every push.</p>
+          <div class="app-meta">
+            <span>📦 Jetpack Compose · Material 3</span>
+            <span>🔥 Firebase · Gemini</span>
+            <span>🎨 Neon Anime theme</span>
+          </div>
+          <a class="btn btn-primary btn-sm" href="#download">Get the APK</a>
+        </div>
+      </article>
+
+      <article class="app-card reveal">
+        <div class="app-art app-art-2" aria-hidden="true"><span class="app-emoji">🕹️</span><div class="app-art-glow"></div></div>
+        <div class="app-body">
+          <h3>Arcade</h3>
+          <p>16,000+ HTML5 games streamed from the GamePix catalog, playable in a full-screen WebView player.</p>
+          <a class="link-arrow" href="https://github.com/jevibeapexer/Manux/blob/main/app/src/main/java/com/example/ui/components/ArcadeDialog.kt" target="_blank" rel="noopener">Browse the code →</a>
+        </div>
+      </article>
+
+      <article class="app-card reveal">
+        <div class="app-art app-art-3" aria-hidden="true"><span class="app-emoji">🎞️</span><div class="app-art-glow"></div></div>
+        <div class="app-body">
+          <h3>Cinema Trailer</h3>
+          <p>A real-time anime battle trailer — Three.js, Web Audio and procedural music. Watch it below.</p>
+          <a class="link-arrow" href="#trailer">Watch the trailer →</a>
+        </div>
+      </article>
+
+      <article class="app-card reveal">
+        <div class="app-art app-art-4" aria-hidden="true"><span class="app-emoji">🌐</span><div class="app-art-glow"></div></div>
+        <div class="app-body">
+          <h3>Web App</h3>
+          <p>The memory vault in your browser — YouTube, arcade and recall tools as a static web build.</p>
+          <a class="link-arrow" href="https://github.com/jevibeapexer/Manux/blob/main/public/index.html" target="_blank" rel="noopener">Open web app →</a>
+        </div>
+      </article>
+
+      <article class="app-card reveal">
+        <div class="app-art app-art-5" aria-hidden="true"><span class="app-emoji">📊</span><div class="app-art-glow"></div></div>
+        <div class="app-body">
+          <h3>Owner Dashboard</h3>
+          <p>A private Supabase-powered control panel — users, sessions, AI usage, crashes and broadcasts.</p>
+          <a class="link-arrow" href="https://github.com/jevibeapexer/Manux/blob/main/dashboard/README.md" target="_blank" rel="noopener">Read the docs →</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TRAILER ======================= -->
+<section class="section" id="trailer">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="kicker">🎬 Videos &amp; Trailer</span>
+      <h2>Watch the <span class="grad-text">Absolute Magin</span> trailer</h2>
+      <p>A five-minute, real-time anime battle rendered live in your browser — no video files, just GPU, Web Audio and a lot of neon. Press play.</p>
+    </div>
+    <div class="trailer-wrap reveal">
+      <div class="trailer-stage" id="trailerStage">
+        <div class="trailer-poster" aria-hidden="true">
+          <span class="poster-emoji">🎬</span>
+          <span class="poster-title">ABSOLUTE MAGIN</span>
+          <span class="poster-sub">5-minute real-time anime battle · press play</span>
+        </div>
+        <iframe id="trailerFrame" title="Absolute Magin trailer"
+                src="about:blank" allow="autoplay; encrypted-media; fullscreen"
+                loading="lazy" referrerpolicy="no-referrer"></iframe>
+        <button class="trailer-play" id="trailerPlay" aria-label="Play trailer">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <div class="trailer-veil" id="trailerVeil" aria-hidden="true"></div>
+      </div>
+      <div class="trailer-side">
+        <h3>Real-time, never rendered</h3>
+        <p>The trailer is a scene engine — Three.js characters, procedural Web Audio music and camera choreography all computed on the fly.
+          It's the same tech that powers the in-app cinema, running right here in an iframe.</p>
+        <ul class="trailer-facts">
+          <li><b>5 min</b> of live-rendered action</li>
+          <li><b>3</b> acts + slow-mo ultimate finale</li>
+          <li><b>0</b> video files — pure GPU + Web Audio</li>
+        </ul>
+        <div class="video-cards">
+          <div class="video-card">
+            <div class="video-thumb" style="background-image:url('assets/shots/shot-1.jpg')"></div>
+            <span class="video-play">▶</span>
+            <div class="video-cap">Arcade in full-screen</div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb" style="background-image:url('assets/shots/shot-2.jpg')"></div>
+            <span class="video-play">▶</span>
+            <div class="video-cap">Memory vault &amp; clips</div>
+          </div>
+          <div class="video-card">
+            <div class="video-thumb" style="background-image:url('assets/shots/shot-3.jpg')"></div>
+            <span class="video-play">▶</span>
+            <div class="video-cap">Lounge &amp; chat stage</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= GALLERY ======================= -->
+<section class="section section-alt" id="gallery">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="kicker">📸 Screenshots</span>
+      <h2>Look around the <span class="grad-text">app</span></h2>
+      <p>Real captures from the Absolute Magin experience — tap any shot to enlarge it.</p>
+    </div>
+    <div class="gallery">
+      <figure class="g-item g-wide reveal" data-big="assets/shots/shot-1.jpg">
+        <img src="assets/shots/shot-1.jpg" alt="Absolute Magin screenshot">
+        <figcaption>Arcade &amp; game player</figcaption>
+      </figure>
+      <figure class="g-item reveal" data-big="assets/shots/shot-2.jpg">
+        <img src="assets/shots/shot-2.jpg" alt="Absolute Magin screenshot">
+        <figcaption>Memory vault</figcaption>
+      </figure>
+      <figure class="g-item reveal" data-big="assets/shots/shot-3.jpg">
+        <img src="assets/shots/shot-3.jpg" alt="Absolute Magin screenshot">
+        <figcaption>Lounge chat</figcaption>
+      </figure>
+      <figure class="g-item g-wide reveal" data-big="assets/shots/shot-4.jpg">
+        <img src="assets/shots/shot-4.jpg" alt="Absolute Magin Instagram capture">
+        <figcaption>Absolute Magin on Instagram</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= IDEAS ======================= -->
+<section class="section" id="ideas">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="kicker">💡 More Ideas</span>
+      <h2>What's next for <span class="grad-text">Absolute Magin</span></h2>
+      <p>Ideas already in motion and on the roadmap — the repo is the source of truth, and every push ships a new APK.</p>
+    </div>
+    <div class="idea-grid">
+      <article class="idea-card reveal">
+        <div class="idea-ic">🤖</div>
+        <h4>Always-on Magin</h4>
+        <p>Deeper on-device AI — emotion-aware replies, memory that learns you, and richer Gemini Nano orchestration.</p>
+        <span class="idea-pill">In progress</span>
+      </article>
+      <article class="idea-card reveal">
+        <div class="idea-ic">🌐</div>
+        <h4>Cloud sync everywhere</h4>
+        <p>Encrypted Firestore sync for vaults, chats and progress across devices — account-bound and mesh-relayed.</p>
+        <span class="idea-pill">Live</span>
+      </article>
+      <article class="idea-card reveal">
+        <div class="idea-ic">🎮</div>
+        <h4>Arcade battles</h4>
+        <p>Turn the Arcade into a social arena — battle friends, climb leaderboards, unlock neon skins.</p>
+        <span class="idea-pill">Idea</span>
+      </article>
+      <article class="idea-card reveal">
+        <div class="idea-ic">🎨</div>
+        <h4>Anime studio tools</h4>
+        <p>Character search, share cards, artist studio overlays and procedural ambient mixes inside the vault.</p>
+        <span class="idea-pill">Idea</span>
+      </article>
+      <article class="idea-card reveal">
+        <div class="idea-ic">📱</div>
+        <h4>PWA &amp; desktop build</h4>
+        <p>Ship the web app as an installable PWA with offline vaults and a desktop-friendly cinema mode.</p>
+        <span class="idea-pill">Idea</span>
+      </article>
+      <article class="idea-card reveal">
+        <div class="idea-ic">🛰️</div>
+        <h4>Live telemetry</h4>
+        <p>More owner dashboards — AI budgets, crash analytics and announcement broadcasts from Supabase.</p>
+        <span class="idea-pill">Live</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= DOWNLOAD ======================= -->
+<section class="section" id="download">
+  <div class="container">
+    <div class="download-card reveal">
+      <div class="download-copy">
+        <span class="kicker light">⬇️ Get the app</span>
+        <h2>Install <span class="grad-text">Absolute Magin</span> today</h2>
+        <p>Every push to the repository builds and publishes a ready-to-install APK to GitHub Releases.
+          Download it straight to your Android device and install.</p>
+        <ol class="download-steps">
+          <li><b>1.</b> Open the <a href="https://github.com/jevibeapexer/Manux/releases" target="_blank" rel="noopener">Releases page</a>.</li>
+          <li><b>2.</b> Download <code>Absolution-build-&lt;N&gt;.apk</code> to your device.</li>
+          <li><b>3.</b> Tap it to install — allow the install, and you're in.</li>
+        </ol>
+      </div>
+      <div class="download-actions">
+        <a class="btn btn-primary btn-lg" href="https://github.com/jevibeapexer/Manux/releases" target="_blank" rel="noopener">
+          ⬇️ Download APK
+        </a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/jevibeapexer/Manux" target="_blank" rel="noopener">View on GitHub</a>
+        <p class="download-note">Built with Gradle · JDK 21 · signed v1 + v2 + v3</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= FOOTER ======================= -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 2 L60 18 V46 L32 62 L4 46 V18 Z" fill="none" stroke="url(#navGrad)" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M22 44 L32 20 L42 44 M25.5 36 H38.5" fill="none" stroke="url(#navGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-text">ABSOLUTE<br><i>MAGIN</i></span>
+      </a>
+      <p class="footer-tag">A neon-anime memory vault, arcade and cinema — open source, built from the Manux repository.</p>
+    </div>
+    <div class="footer-links">
+      <div class="footer-col">
+        <h5>Apps</h5>
+        <a href="#apps">Android App</a>
+        <a href="#apps">Arcade</a>
+        <a href="#apps">Web App</a>
+        <a href="#apps">Owner Dashboard</a>
+      </div>
+      <div class="footer-col">
+        <h5>Explore</h5>
+        <a href="#features">Features</a>
+        <a href="#trailer">Trailer</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#ideas">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h5>Connect</h5>
+        <a href="https://github.com/jevibeapexer/Manux" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/jevibeapexer/Manux/releases" target="_blank" rel="noopener">APK Releases</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container">
+      <span>© <span id="year"></span> Absolute Magin · built from <a href="https://github.com/jevibeapexer/Manux" target="_blank" rel="noopener">jevibeapexer/Manux</a></span>
+      <span class="footer-credit">Made with neon ✦</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+  <img id="lbImg" src="" alt="Enlarged screenshot">
+</div>
+
+<script src="js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences, profile image, YouTube creator links, and one-time sample seeding state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in profile and collaboration headers."
+        },
+        "avatarUri": {
+          "type": "string",
+          "description": "Optional profile avatar URI or photo URL."
+        },
+        "youtubeChannel": {
+          "type": "string",
+          "description": "Optional YouTube channel handle or URL."
+        },
+        "savedVideos": {
+          "type": "array",
+          "description": "Optional list of starred YouTube video and channel URLs."
+        },
+        "samplesSeeded": {
+          "type": "boolean",
+          "description": "Whether initial realistic sample memories and tasks were seeded on first load."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "samplesSeeded", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Collaboration-ready smart memory, photo, writing, or YouTube highlight.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the creator/owner."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1..10) of collaborator UIDs including ownerId."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise title or AI-extracted summary."
+        },
+        "content": {
+          "type": "string",
+          "description": "Original captured memory, thought, writing, or highlight text."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PHOTOS", "WRITINGS", "REMINDERS", "IDEAS", "YOUTUBE", "PERSONAL", "URGENT", "WORK", "PHOTOS_AND_WRITINGS"],
+          "description": "Auto-organized or user memory category."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED", "SNOOZED"],
+          "description": "Collaboration-ready lifecycle status."
+        },
+        "actionableTask": {
+          "type": "boolean",
+          "description": "Whether this memory represents an actionable task."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 short topic tags."
+        },
+        "subtasks": {
+          "type": "array",
+          "description": "Up to 10 extracted actionable steps."
+        },
+        "completedSubtasks": {
+          "type": "array",
+          "description": "Up to 10 completed subtask strings."
+        },
+        "sharedListId": {
+          "type": "string",
+          "description": "Optional shared list/space document ID."
+        },
+        "sharedListName": {
+          "type": "string",
+          "description": "Display name of the space or list (e.g., Personal, Work)."
+        },
+        "reminderAtMillis": {
+          "type": "integer",
+          "description": "Optional scheduled reminder time in epoch milliseconds."
+        },
+        "snoozedUntilMillis": {
+          "type": "integer",
+          "description": "Optional snooze wake-up time in epoch milliseconds."
+        },
+        "photoUri": {
+          "type": "string",
+          "description": "Optional attached photo URI from Android Photo Picker."
+        },
+        "videoUri": {
+          "type": "string",
+          "description": "Optional attached local video URI from Android Photo Picker."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Optional linked YouTube video URL."
+        },
+        "aiOrganized": {
+          "type": "boolean",
+          "description": "Whether AI enriched tags, category, or subtasks."
+        },
+        "aiNote": {
+          "type": "string",
+          "description": "Optional brief AI insight or extraction note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "memberUids",
+        "title",
+        "content",
+        "category",
+        "status",
+        "actionableTask",
+        "tags",
+        "subtasks",
+        "completedSubtasks",
+        "sharedListName",
+        "aiOrganized",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedList": {
+      "title": "SharedList",
+      "description": "Collaboration-ready categorized shared space or list.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the space creator."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1..10) of collaborator UIDs including ownerId."
+        },
+        "name": {
+          "type": "string",
+          "description": "Space name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Space description."
+        },
+        "accentKey": {
+          "type": "string",
+          "enum": ["FOREST", "TERRACOTTA", "SLATE", "OCHRE"],
+          "description": "Visual accent key for the space."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["CREATIVE", "PROJECTS", "PERSONAL", "COMMUNITY"],
+          "description": "Discord-inspired space category grouping."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["ownerId", "memberUids", "name", "description", "accentKey", "createdAt", "updatedAt"]
+    },
+    "PublicUserProfile": {
+      "title": "PublicUserProfile",
+      "description": "Signed-in creator directory card visible to authenticated members without exposing private settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name."
+        },
+        "avatarUri": {
+          "type": "string",
+          "description": "Optional public avatar photo URL."
+        },
+        "youtubeChannel": {
+          "type": "string",
+          "description": "Optional public YouTube channel handle or URL."
+        },
+        "savedVideosCount": {
+          "type": "integer",
+          "description": "Count of starred YouTube picks."
+        },
+        "statusText": {
+          "type": "string",
+          "description": "Short member bio or status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace metadata, profile avatar, and YouTube links."
+    },
+    "/public_users/{userId}": {
+      "schema": { "$ref": "#/entities/PublicUserProfile" },
+      "description": "Signed-in community member directory for sharing memories."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Top-level collaboration-ready collection of captured memories, writings, photos, and tasks."
+    },
+    "/shared_lists/{listId}": {
+      "schema": { "$ref": "#/entities/SharedList" },
+      "description": "Top-level collaboration-ready categorized spaces."
+    }
+  }
+}

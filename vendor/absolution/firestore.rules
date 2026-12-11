@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringList(listVal, maxLen) {
+      return listVal is list &&
+        listVal.size() <= maxLen &&
+        (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidMemberList(members, ownerId) {
+      return members is list &&
+        members.size() >= 1 &&
+        members.size() <= 10 &&
+        members[0] is string &&
+        ownerId in members;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.samplesSeeded is bool &&
+        (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 2000)) &&
+        (!('youtubeChannel' in data) || (data.youtubeChannel is string && data.youtubeChannel.size() <= 200)) &&
+        (!('savedVideos' in data) || isStringList(data.savedVideos, 60)) &&
+        (!('aiAutoOrganize' in data) || data.aiAutoOrganize is bool) &&
+        (!('alarmSound' in data) || (data.alarmSound is string && data.alarmSound.size() <= 40));
+    }
+
+    function isValidMemory(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        isValidMemberList(data.memberUids, data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 2500 &&
+        data.category is string && data.category in ['PHOTOS', 'WRITINGS', 'REMINDERS', 'IDEAS', 'YOUTUBE', 'PERSONAL', 'URGENT', 'WORK', 'PHOTOS_AND_WRITINGS'] &&
+        data.status is string && data.status in ['ACTIVE', 'COMPLETED', 'SNOOZED'] &&
+        data.actionableTask is bool &&
+        isStringList(data.tags, 8) &&
+        isStringList(data.subtasks, 10) &&
+        isStringList(data.completedSubtasks, 10) &&
+        data.sharedListName is string && data.sharedListName.size() >= 1 && data.sharedListName.size() <= 60 &&
+        data.aiOrganized is bool &&
+        (!('sharedListId' in data) || (data.sharedListId is string && data.sharedListId.size() <= 128)) &&
+        (!('reminderAtMillis' in data) || (data.reminderAtMillis is int && data.reminderAtMillis >= 0)) &&
+        (!('snoozedUntilMillis' in data) || (data.snoozedUntilMillis is int && data.snoozedUntilMillis >= 0)) &&
+        (!('photoUri' in data) || (data.photoUri is string && data.photoUri.size() <= 2000)) &&
+        (!('videoUri' in data) || (data.videoUri is string && data.videoUri.size() <= 2000)) &&
+        (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 500)) &&
+        (!('aiNote' in data) || (data.aiNote is string && data.aiNote.size() <= 400));
+    }
+
+    function isValidPublicUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 2000)) &&
+        (!('youtubeChannel' in data) || (data.youtubeChannel is string && data.youtubeChannel.size() <= 200)) &&
+        (!('savedVideosCount' in data) || (data.savedVideosCount is int && data.savedVideosCount >= 0 && data.savedVideosCount <= 500)) &&
+        (!('statusText' in data) || (data.statusText is string && data.statusText.size() <= 140));
+    }
+
+    function isValidSharedList(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        isValidMemberList(data.memberUids, data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.description is string && data.description.size() <= 200 &&
+        data.accentKey is string && data.accentKey in ['FOREST', 'TERRACOTTA', 'SLATE', 'OCHRE'] &&
+        (!('category' in data) || (data.category is string && data.category in ['CREATIVE', 'PROJECTS', 'PERSONAL', 'COMMUNITY']));
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll(['userId', 'displayName', 'samplesSeeded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'avatarUri', 'youtubeChannel', 'savedVideos', 'samplesSeeded', 'aiAutoOrganize', 'alarmSound', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarUri', 'youtubeChannel', 'savedVideos', 'samplesSeeded', 'aiAutoOrganize', 'alarmSound', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /memories/{memoryId} {
+      allow get: if isSignedIn() && isValidId(memoryId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(memoryId) &&
+        incoming().ownerId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll([
+          'ownerId', 'memberUids', 'title', 'content', 'category', 'status',
+          'actionableTask', 'tags', 'subtasks', 'completedSubtasks',
+          'sharedListName', 'aiOrganized', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'memberUids', 'title', 'content', 'category', 'status',
+          'actionableTask', 'tags', 'subtasks', 'completedSubtasks',
+          'sharedListId', 'sharedListName', 'reminderAtMillis', 'snoozedUntilMillis',
+          'photoUri', 'videoUri', 'youtubeUrl', 'aiOrganized', 'aiNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidMemory(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(memoryId) &&
+        isValidMemory(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+          // Tier 1 (Owner): full edit & collaboration management
+          (existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'category', 'status', 'actionableTask',
+              'tags', 'subtasks', 'completedSubtasks', 'sharedListId', 'sharedListName',
+              'memberUids', 'reminderAtMillis', 'snoozedUntilMillis',
+              'photoUri', 'videoUri', 'youtubeUrl', 'aiOrganized', 'aiNote', 'updatedAt'
+            ])) ||
+          // Tier 2 (Collaborator): status, subtasks, and reminder scheduling
+          (request.auth.uid in existing().memberUids &&
+            incoming().memberUids == existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'subtasks', 'completedSubtasks',
+              'reminderAtMillis', 'snoozedUntilMillis', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(memoryId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /shared_lists/{listId} {
+      allow get: if isSignedIn() && isValidId(listId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(listId) &&
+        incoming().ownerId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll(['ownerId', 'memberUids', 'name', 'description', 'accentKey', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'memberUids', 'name', 'description', 'accentKey', 'category', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidSharedList(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(listId) &&
+        isValidSharedList(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'accentKey', 'category', 'memberUids', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(listId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /public_users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'avatarUri', 'youtubeChannel', 'savedVideosCount', 'statusText', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidPublicUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidPublicUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarUri', 'youtubeChannel', 'savedVideosCount', 'statusText', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}

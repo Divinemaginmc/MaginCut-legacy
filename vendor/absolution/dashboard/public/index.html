@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14040D">
+<title>Absolution · Owner Dashboard</title>
+<style>
+  :root{--pink:#FF2E9A;--pink2:#FF7AC1;--plum:#5A0F33;--night:#14040D;--glass:rgba(255,255,255,.06);--line:rgba(255,46,154,.28);
+        --text:#FCEAF3;--low:#C79AB2;--green:#3DFFA8;--cyan:#2BE4FF;--red:#FF4D6D;--amber:#FFB84D}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#3a0b25 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#2a0820 0%,transparent 55%),var(--night);
+    color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  a{color:var(--pink2)}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{font-weight:900;letter-spacing:3px;color:var(--pink);font-size:20px;text-shadow:0 0 18px rgba(255,46,154,.55)}
+  .sub{color:var(--low);font-size:12px}
+  .grow{flex:1}
+  button,.btn{background:var(--glass);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,154,.25)}
+  button.primary{background:linear-gradient(90deg,var(--pink),#ff5fb3);border:0;color:#fff;font-weight:700}
+  button.danger{color:var(--red);border-color:rgba(255,77,109,.45)}
+  button:disabled{opacity:.5;cursor:default}
+  input,textarea,select{width:100%;background:rgba(0,0,0,.25);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;outline:none}
+  input:focus,textarea:focus{border-color:var(--pink)}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(8px)}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .tile .v{font-size:28px;font-weight:900}
+  .tile .l{color:var(--low);font-size:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  .tabs button.on{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+  h3{margin:0 0 10px;font-size:12px;letter-spacing:1.8px;color:var(--low)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+  th{color:var(--low);font-size:11px;letter-spacing:1px;font-weight:600}
+  tr.click{cursor:pointer} tr.click:hover{background:rgba(255,46,154,.06)}
+  .av{width:32px;height:32px;border-radius:50%;background:var(--plum);display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--pink2);overflow:hidden;position:relative;flex:none}
+  .av img{width:100%;height:100%;object-fit:cover}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#6b5560;margin-right:6px}
+  .dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .who{display:flex;align-items:center;gap:10px}
+  .muted{color:var(--low)} .small{font-size:12px} .tiny{font-size:11px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--pink2)}
+  .pill.fatal{color:var(--red);border-color:rgba(255,77,109,.5)} .pill.live{color:var(--green);border-color:rgba(61,255,168,.5)}
+  pre{white-space:pre-wrap;word-break:break-word;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--pink2);background:rgba(0,0,0,.3);padding:10px;border-radius:10px;max-height:360px;overflow:auto}
+  .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--pink2))}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .login{max-width:380px;margin:12vh auto 0;text-align:center}
+  .login .logo{font-size:26px;margin-bottom:6px}
+  .err{color:var(--red);font-size:13px;min-height:18px;margin-top:8px}
+  .hidden{display:none!important}
+  .list>div{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  svg text{fill:var(--low);font-size:10px}
+  .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <section id="login" class="login card">
+    <div class="logo">ABSOLUTION</div>
+    <div class="sub" style="margin-bottom:18px">Owner dashboard · powered by MAGIN-X</div>
+    <form id="loginForm">
+      <input id="pass" type="password" autocomplete="current-password" placeholder="Owner passphrase" autofocus>
+      <label class="row small muted" style="justify-content:center;margin:10px 0"><input id="remember" type="checkbox" style="width:auto"> Remember on this browser</label>
+      <button class="primary" style="width:100%" id="loginBtn">Unlock</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <section id="app" class="hidden">
+    <header>
+      <div>
+        <div class="logo">ABSOLUTION · OWNER</div>
+        <div class="sub" id="updated">Connecting…</div>
+      </div>
+      <div class="grow"></div>
+      <a href="/maginx" class="btn" style="text-decoration:none">MAGIN X console</a>
+      <button id="refreshBtn">↻ Refresh</button>
+      <button id="lockBtn">Lock</button>
+    </header>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="tabs" id="tabs">
+      <button data-tab="overview" class="on">Overview</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="crashes">Crashes</button>
+      <button data-tab="broadcast">Broadcast</button>
+      <button data-tab="settings">Security</button>
+    </div>
+
+    <div id="tab-overview" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h3>LAST 14 DAYS — <span style="color:var(--pink)">ACTIVE</span> / <span style="color:var(--cyan)">NEW</span></h3>
+          <div id="chart"></div>
+        </div>
+        <div class="card">
+          <h3>ONLINE NOW</h3>
+          <div id="onlineList" class="list"></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3>AI / NVIDIA USAGE TODAY (by user)</h3>
+          <div id="aiList" class="list"></div>
+        </div>
+        <div class="card">
+          <h3>TOP ACTIONS (7 DAYS)</h3>
+          <div id="topEvents"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-users" class="tab hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><input id="userSearch" placeholder="Search name, email, device, version…" style="max-width:360px"><span class="muted small" id="userCount"></span></div>
+        <div class="scroll"><table>
+          <thead><tr><th>User</th><th>Status</th><th>Device</th><th>App</th><th>Sessions</th><th>NVIDIA today</th><th>First seen</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card hidden" id="userDetail" style="margin-top:16px"></div>
+    </div>
+
+    <div id="tab-crashes" class="tab hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><h3 style="margin:0" id="crashTitle">CRASHES</h3><div class="grow"></div><button class="danger" id="clearCrashes">Clear all</button></div>
+        <div id="crashList" class="list"></div>
+      </div>
+    </div>
+
+    <div id="tab-broadcast" class="tab hidden">
+      <div class="grid2">
+        <div class="card">
+          <h3>SEND AN ANNOUNCEMENT TO EVERYONE</h3>
+          <input id="annTitle" maxlength="80" placeholder="Title (e.g. New update!)">
+          <div style="height:10px"></div>
+          <textarea id="annBody" maxlength="600" rows="4" placeholder="Message everyone will see as a banner in the app"></textarea>
+          <div class="row" style="margin:10px 0">
+            <span class="muted small">Show for</span>
+            <select id="annHours" style="width:auto">
+              <option value="6">6 hours</option><option value="24" selected>1 day</option><option value="72">3 days</option><option value="168">1 week</option><option value="0">Until ended</option>
+            </select>
+          </div>
+          <button class="primary" id="annSend">📣 Broadcast to everyone</button>
+          <div class="muted tiny" style="margin-top:8px">Posting a new one replaces the current banner. Each phone shows it once.</div>
+          <div class="err" id="annErr"></div>
+        </div>
+        <div class="card">
+          <h3>HISTORY</h3>
+          <div id="annList" class="list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="tab hidden">
+      <div class="card" style="max-width:480px">
+        <h3>CHANGE OWNER PASSPHRASE</h3>
+        <div class="muted small" style="margin-bottom:10px">Used by this dashboard and the hidden Owner Console in the app (Settings → tap the version 7×). At least 12 characters. After changing it, phones that were unlocked will ask again.</div>
+        <input id="newPass" type="password" placeholder="New passphrase" autocomplete="new-password">
+        <div style="height:10px"></div>
+        <input id="newPass2" type="password" placeholder="Repeat new passphrase" autocomplete="new-password">
+        <div style="height:10px"></div>
+        <button class="primary" id="changePass">Change passphrase</button>
+        <div class="err" id="passErr"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://ykutypzblaanhvxzrmar.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_AsnfV4X9pxGyUzEoa8h8yA_pJvjLh4W"; // publishable: safe in clients; data is gated by the passphrase server-side
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let key = sessionStorage.getItem("abs_owner") || localStorage.getItem("abs_owner") || "";
+  let data = null, timer = null, tab = "overview", openCrash = null, selectedUid = null;
+
+  async function rpc(fn, body) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const text = await r.text();
+    let j = null; try { j = JSON.parse(text); } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.message || j.hint)) || `Server error ${r.status}`);
+    if (j && j.error) { if (/Wrong passphrase/.test(j.error)) lock(); throw new Error(j.error); }
+    return j;
+  }
+
+  function rel(ts) {
+    if (!ts) return "—";
+    const d = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
+    if (d < 60) return "just now";
+    if (d < 3600) return `${Math.floor(d/60)} min ago`;
+    if (d < 86400) return `${Math.floor(d/3600)} h ago`;
+    if (d < 2592000) return `${Math.floor(d/86400)} d ago`;
+    return new Date(ts).toLocaleDateString();
+  }
+  const name = (u) => u.display_name || (u.guest ? "Guest" : "Unnamed");
+  const avatar = (u) => `<span class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" referrerpolicy="no-referrer" alt="">` : esc(name(u).slice(0,1).toUpperCase())}</span>`;
+
+  // ------------------------------------------------------------------ auth
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p = $("pass").value.trim();
+    if (!p) return;
+    $("loginBtn").disabled = true; $("loginErr").textContent = "";
+    try {
+      const r = await rpc("admin_login", { p_key: p });
+      if (r && r.ok) {
+        key = p;
+        ($("remember").checked ? localStorage : sessionStorage).setItem("abs_owner", p);
+        show();
+      } else $("loginErr").textContent = (r && r.error) || "Wrong passphrase.";
+    } catch (err) { $("loginErr").textContent = err.message; }
+    $("loginBtn").disabled = false;
+  });
+  function lock() {
+    key = ""; sessionStorage.removeItem("abs_owner"); localStorage.removeItem("abs_owner");
+    clearInterval(timer); data = null;
+    $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("pass").value = "";
+  }
+  $("lockBtn").onclick = lock;
+
+  function show() {
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load(); }, 15000);
+  }
+
+  async function load() {
+    try {
+      data = await rpc("admin_overview", { p_key: key });
+      $("updated").textContent = `Live · updated ${new Date().toLocaleTimeString()} · auto-refresh 15 s`;
+      render();
+    } catch (err) { $("updated").textContent = "⚠ " + err.message; }
+  }
+  $("refreshBtn").onclick = load;
+
+  // ------------------------------------------------------------------ tabs
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    tab = b.dataset.tab;
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("hidden", x.id !== "tab-" + tab));
+  });
+
+  // ------------------------------------------------------------------ render
+  function render() {
+    if (!data) return;
+    const d = data;
+    const tiles = [
+      ["Online now", d.online_now, "var(--green)"], ["Active today", d.active_today, "var(--cyan)"],
+      ["New today", d.new_today, "var(--pink2)"], ["Total users", d.total_users, "var(--pink2)"],
+      ["Signed-in accounts", d.signed_in_users, "var(--cyan)"], ["NVIDIA calls today", d.nvidia_today, "var(--green)"],
+      ["Ultra calls today", d.ultra_today, "var(--amber)"], ["Crashes (24 h)", d.crashes_24h, d.crashes_24h ? "var(--red)" : "var(--green)"]
+    ];
+    $("tiles").innerHTML = tiles.map(([l, v, c]) => `<div class="card tile"><div class="v" style="color:${c}">${esc(v ?? 0)}</div><div class="l">${l}</div></div>`).join("");
+
+    // chart
+    const days = d.daily || [], W = 640, H = 170, pad = 22;
+    const max = Math.max(1, ...days.map(x => Math.max(x.active, x.new)));
+    const slot = (W - pad) / Math.max(1, days.length), bw = slot * 0.34;
+    $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%">` + days.map((x, i) => {
+      const X = pad + i * slot + slot * 0.12, ha = (H - 10) * x.active / max, hn = (H - 10) * x.new / max;
+      return `<rect x="${X}" y="${H - ha}" width="${bw}" height="${Math.max(2, ha)}" rx="3" fill="#FF2E9A"><title>${x.day}: ${x.active} active</title></rect>` +
+             `<rect x="${X + bw + 2}" y="${H - hn}" width="${bw}" height="${Math.max(2, hn)}" rx="3" fill="#2BE4FF"><title>${x.day}: ${x.new} new</title></rect>` +
+             (i % 2 === 0 ? `<text x="${X}" y="${H + 14}">${x.day.slice(5)}</text>` : "");
+    }).join("") + `<text x="0" y="12">${max}</text></svg>`;
+
+    const users = d.users || [];
+    const online = users.filter(u => u.online);
+    $("onlineList").innerHTML = online.length ? online.map(u => `<div class="who">${avatar(u)}<div class="grow"><div>${esc(name(u))}</div><div class="muted tiny">${esc(u.device || "")} · ${esc(u.last_screen || "")}</div></div><span class="dot on"></span></div>`).join("")
+      : `<div class="muted">Nobody online right now.</div>`;
+
+    const ai = users.filter(u => u.nvidia_today > 0).sort((a, b) => b.nvidia_today - a.nvidia_today).slice(0, 12);
+    const aiMax = Math.max(1, ...ai.map(u => u.nvidia_today));
+    $("aiList").innerHTML = ai.length ? ai.map(u => `<div><div class="row"><span class="grow">${esc(name(u))}</span><span class="small">⚡ ${u.nvidia_today}${u.ultra_today ? ` · Ultra ${u.ultra_today}` : ""}</span></div><div class="bar" style="width:${100 * u.nvidia_today / aiMax}%"></div></div>`).join("")
+      : `<div class="muted">No NVIDIA calls reported today. 💳 Your credit is safe.</div>`;
+
+    const ev = d.top_events || [], evMax = Math.max(1, ...ev.map(e => e.n));
+    $("topEvents").innerHTML = ev.length ? ev.map(e => `<div style="margin-bottom:8px"><div class="row small"><span class="grow">${esc(e.event)}</span><b style="color:var(--pink2)">${e.n}</b></div><div class="bar" style="width:${100 * e.n / evMax}%"></div></div>`).join("")
+      : `<div class="muted">No activity yet.</div>`;
+
+    renderUsers();
+    renderCrashes();
+    renderAnnouncements();
+  }
+
+  function renderUsers() {
+    const q = $("userSearch").value.trim().toLowerCase();
+    const list = (data.users || []).filter(u => !q || [u.display_name, u.email, u.device, u.app_version, u.uid].some(v => String(v || "").toLowerCase().includes(q)));
+    $("userCount").textContent = `${list.length} users`;
+    $("usersBody").innerHTML = list.map(u => `<tr class="click" data-uid="${esc(u.uid)}">
+      <td><div class="who">${avatar(u)}<div><div>${esc(name(u))}${u.guest ? ' <span class="pill">guest</span>' : ""}</div><div class="muted tiny">${esc(u.email || u.uid)}</div></div></div></td>
+      <td class="small"><span class="dot ${u.online ? "on" : ""}"></span>${u.online ? "online" : rel(u.last_seen)}</td>
+      <td class="small">${esc(u.device || "")}<div class="muted tiny">Android ${esc(u.android || "")}</div></td>
+      <td class="small">${esc(u.app_version || "")}</td>
+      <td class="small">${u.sessions}</td>
+      <td class="small">${u.nvidia_today}${u.ultra_today ? ` <span class="muted">(${u.ultra_today} Ultra)</span>` : ""}</td>
+      <td class="small muted">${rel(u.first_seen)}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No users yet — they appear as soon as someone opens the new APK.</td></tr>`;
+  }
+  $("userSearch").addEventListener("input", renderUsers);
+  $("usersBody").addEventListener("click", async (e) => {
+    const tr = e.target.closest("tr[data-uid]"); if (!tr) return;
+    selectedUid = tr.dataset.uid;
+    const u = (data.users || []).find(x => x.uid === selectedUid); if (!u) return;
+    const box = $("userDetail"); box.classList.remove("hidden");
+    box.innerHTML = `<div class="who" style="margin-bottom:10px">${avatar(u)}<div><b>${esc(name(u))}</b><div class="muted tiny">${esc(u.uid)}</div></div></div><div class="muted">Loading activity…</div>`;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    try {
+      const r = await rpc("admin_user_events", { p_key: key, p_uid: selectedUid });
+      const evs = r.events || [];
+      box.innerHTML = `<div class="who" style="margin-bottom:10px">${avatar(u)}<div><b>${esc(name(u))}</b> <span class="muted small">${esc(u.email || "")}</span><div class="muted tiny">${esc(u.uid)} · ${esc(u.device || "")} · v${esc(u.app_version || "")} · last screen: ${esc(u.last_screen || "—")}</div></div></div>
+        <h3>LAST ${evs.length} ACTIONS</h3><div class="list">${evs.map(ev => `<div class="small"><span class="muted">${rel(ev.at)}</span> · <b>${esc(ev.event)}</b> <span class="muted tiny">${esc(JSON.stringify(ev.props || {})).slice(0, 160)}</span></div>`).join("") || '<div class="muted">No actions logged.</div>'}</div>`;
+    } catch (err) { box.innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+  });
+
+  function renderCrashes() {
+    const cs = data.crashes || [];
+    $("crashTitle").textContent = `${cs.length} RECENT CRASHES`;
+    $("clearCrashes").classList.toggle("hidden", !cs.length);
+    $("crashList").innerHTML = cs.length ? cs.map(c => `<div class="click" data-id="${c.id}" style="cursor:pointer">
+      <div class="row"><span class="pill ${c.fatal ? "fatal" : ""}">${c.fatal ? "FATAL" : "caught"}</span><b class="grow">${esc(c.message || "Unknown crash")}</b></div>
+      <div class="muted tiny" style="margin-top:4px">${rel(c.at)} · ${esc(c.display_name || (c.uid || "").slice(0, 12))} · ${esc(c.device || "")} · Android ${esc(c.android || "")} · v${esc(c.app_version || "")} · thread ${esc(c.thread || "")}</div>
+      ${openCrash === c.id ? `<pre>${esc(c.stack || "")}</pre>` : ""}</div>`).join("")
+      : `<div style="color:var(--green)">No crashes reported. 🎉</div>`;
+  }
+  $("crashList").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-id]"); if (!el) return;
+    const id = Number(el.dataset.id); openCrash = openCrash === id ? null : id; renderCrashes();
+  });
+  $("clearCrashes").onclick = async () => {
+    if (!confirm("Clear all crash reports?")) return;
+    try { await rpc("admin_clear_crashes", { p_key: key }); load(); } catch (err) { alert(err.message); }
+  };
+
+  function renderAnnouncements() {
+    const as = data.announcements || [];
+    $("annList").innerHTML = as.length ? as.map(a => {
+      const live = a.active && (!a.expires_at || new Date(a.expires_at) > new Date());
+      return `<div><div class="row"><b class="grow">${esc(a.title)}</b>${live ? `<span class="pill live">LIVE</span> <button class="danger" data-end="${a.id}">End</button>` : '<span class="muted tiny">ended</span>'}</div>
+        <div class="small">${esc(a.body)}</div><div class="muted tiny">${rel(a.created_at)}${a.expires_at ? ` · until ${new Date(a.expires_at).toLocaleString()}` : ""}</div></div>`;
+    }).join("") : `<div class="muted">Nothing sent yet.</div>`;
+  }
+  $("annList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-end]"); if (!b) return;
+    try { await rpc("admin_end_announcement", { p_key: key, p_id: Number(b.dataset.end) }); load(); } catch (err) { alert(err.message); }
+  });
+  $("annSend").onclick = async () => {
+    const t = $("annTitle").value.trim(), b = $("annBody").value.trim(), h = Number($("annHours").value);
+    $("annErr").textContent = "";
+    if (!t || !b) { $("annErr").textContent = "Title and message are required."; return; }
+    if (!confirm(`Send "${t}" to everyone?`)) return;
+    $("annSend").disabled = true;
+    try { await rpc("admin_announce", { p_key: key, p_title: t, p_body: b, p_hours: h }); $("annTitle").value = ""; $("annBody").value = ""; load(); }
+    catch (err) { $("annErr").textContent = err.message; }
+    $("annSend").disabled = false;
+  };
+
+  $("changePass").onclick = async () => {
+    const a = $("newPass").value, b = $("newPass2").value;
+    $("passErr").textContent = "";
+    if (a.length < 12) { $("passErr").textContent = "At least 12 characters."; return; }
+    if (a !== b) { $("passErr").textContent = "Passphrases don't match."; return; }
+    try {
+      await rpc("admin_change_key", { p_key: key, p_new: a });
+      key = a;
+      if (localStorage.getItem("abs_owner")) localStorage.setItem("abs_owner", a); else sessionStorage.setItem("abs_owner", a);
+      $("newPass").value = $("newPass2").value = "";
+      $("passErr").style.color = "var(--green)"; $("passErr").textContent = "Passphrase changed.";
+    } catch (err) { $("passErr").style.color = ""; $("passErr").textContent = err.message; }
+  };
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && key && data) load(); });
+  if (key) show();
+})();
+</script>
+</body>
+</html>

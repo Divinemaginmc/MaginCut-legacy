@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Absolution</string>
+    <string name="widget_briefing_desc">Today\'s reminders at a glance. Tap to open Absolution.</string>
+    <string name="widget_briefing_label">Absolution · Today</string>
+</resources>

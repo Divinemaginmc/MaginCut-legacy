@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>MAGIN X · Owner console</title>
+<style>
+  :root{--bg:#000;--card:#171717;--card2:#212121;--line:#303030;--text:#ececec;--low:#9b9b9b;--blue:#2f7cf6;--cyan:#2be4ff;--green:#3ddc84;--red:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{font-weight:800;font-size:20px;letter-spacing:1px}
+  .grow{flex:1}
+  button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
+  button.primary{background:#fff;color:#000;border:0;font-weight:700}
+  button.danger{color:var(--red)}
+  input,textarea,select{width:100%;background:#0d0d0d;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;outline:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .tile .v{font-size:26px;font-weight:800} .tile .l{color:var(--low);font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+  h3{margin:0 0 10px;font-size:12px;letter-spacing:1.6px;color:var(--low)}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px;border-bottom:1px solid #222;font-size:13px} th{color:var(--low);font-size:11px}
+  .muted{color:var(--low)} .tiny{font-size:11px} .small{font-size:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .list>div{padding:10px 0;border-bottom:1px solid #222}
+  .av{width:32px;height:32px;border-radius:50%;background:#6e56cf;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-weight:700}
+  .av img{width:100%;height:100%;object-fit:cover}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--line)} .live{color:var(--green);border-color:var(--green)}
+  pre{white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;background:#0d0d0d;padding:10px;border-radius:10px}
+  .login{max-width:380px;margin:14vh auto 0;text-align:center}
+  .err{color:var(--red);min-height:18px;margin-top:8px;font-size:13px}
+  .hidden{display:none!important} .scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="login" class="card login">
+    <div class="logo">MAGIN X</div>
+    <div class="muted small" style="margin-bottom:16px">Owner console · same passphrase as the Absolution dashboard</div>
+    <form id="loginForm">
+      <input id="pass" type="password" placeholder="Owner passphrase" autocomplete="current-password" autofocus>
+      <label class="row small muted" style="justify-content:center;margin:10px 0"><input id="remember" type="checkbox" style="width:auto"> Remember on this browser</label>
+      <button class="primary" style="width:100%" id="loginBtn">Unlock</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <div><div class="logo">MAGIN X · OWNER</div><div class="muted small" id="updated">Connecting…</div></div>
+      <div class="grow"></div>
+      <a href="/" style="color:var(--low)">Absolution dashboard</a>
+      <button id="refreshBtn">↻ Refresh</button>
+      <button id="lockBtn">Lock</button>
+    </header>
+    <div class="tiles" id="tiles"></div>
+    <div class="grid2">
+      <div class="card"><h3>LAST 14 DAYS — <span style="color:var(--blue)">ACTIVE</span> / <span style="color:var(--cyan)">MESSAGES</span></h3><div id="chart"></div></div>
+      <div class="card">
+        <h3>ANNOUNCEMENT TO EVERY MAGIN X USER</h3>
+        <input id="annTitle" maxlength="120" placeholder="Title">
+        <div style="height:8px"></div>
+        <textarea id="annBody" maxlength="2000" rows="3" placeholder="Message (each phone shows it once)"></textarea>
+        <div class="row" style="margin:8px 0">
+          <span class="muted small">Show for</span>
+          <select id="annHours" style="width:auto"><option value="24">1 day</option><option value="72" selected>3 days</option><option value="168">1 week</option><option value="0">Until ended</option></select>
+          <div class="grow"></div><button class="primary" id="annSend">Send</button>
+        </div>
+        <div class="err" id="annErr"></div>
+        <div id="annList" class="list"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>REPORTED REPLIES</h3><div id="reports" class="list"></div></div>
+      <div class="card"><h3>GOOGLE ACCOUNTS (CHAT SYNC)</h3><div id="accounts" class="list"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>FAVOURITE PERSONALITIES (30 DAYS)</h3><div id="personas" class="list"></div></div>
+      <div class="card"><h3>PRIVACY</h3><div class="muted small">This console shows counts, devices and accounts only. Nobody's chat content is visible to the owner. Synced chats are only readable with the user's own sign-in session.</div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>DEVICES</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Device</th><th>Status</th><th>Android</th><th>App</th><th>Persona</th><th>Messages</th><th>Account</th><th>First seen</th></tr></thead>
+        <tbody id="devices"></tbody>
+      </table></div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const SUPABASE_URL = "https://ykutypzblaanhvxzrmar.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_AsnfV4X9pxGyUzEoa8h8yA_pJvjLh4W"; // publishable: data is gated by the passphrase server-side
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let key = sessionStorage.getItem("abs_owner") || localStorage.getItem("abs_owner") || "";
+  let mx = null, timer = null;
+
+  async function rpc(fn, body) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body)
+    });
+    const text = await r.text();
+    let j = null; try { j = JSON.parse(text); } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.message || j.hint)) || `Server error ${r.status}`);
+    if (j && j.error) { if (/Wrong passphrase/.test(j.error)) lock(); throw new Error(j.error); }
+    return j;
+  }
+  function rel(ts) {
+    if (!ts) return "—";
+    const d = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
+    if (d < 60) return "just now";
+    if (d < 3600) return `${Math.floor(d / 60)} min ago`;
+    if (d < 86400) return `${Math.floor(d / 3600)} h ago`;
+    return `${Math.floor(d / 86400)} d ago`;
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p = $("pass").value.trim(); if (!p) return;
+    $("loginBtn").disabled = true; $("loginErr").textContent = "";
+    try {
+      const r = await rpc("admin_login", { p_key: p });
+      if (r && r.ok) { key = p; ($("remember").checked ? localStorage : sessionStorage).setItem("abs_owner", p); show(); }
+      else $("loginErr").textContent = (r && r.error) || "Wrong passphrase.";
+    } catch (err) { $("loginErr").textContent = err.message; }
+    $("loginBtn").disabled = false;
+  });
+  function lock() {
+    key = ""; sessionStorage.removeItem("abs_owner"); localStorage.removeItem("abs_owner"); clearInterval(timer); mx = null;
+    $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("pass").value = "";
+  }
+  $("lockBtn").onclick = lock;
+  function show() {
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load(); }, 20000);
+  }
+  async function load() {
+    try {
+      mx = await rpc("admin_mx_overview", { p_key: key });
+      $("updated").textContent = `Live · updated ${new Date().toLocaleTimeString()} · auto-refresh 20 s`;
+      render();
+    } catch (err) { $("updated").textContent = "⚠ " + err.message; }
+  }
+  $("refreshBtn").onclick = load;
+
+  function render() {
+    const d = mx; if (!d) return;
+    const tiles = [["Online now", d.online_now, "var(--green)"], ["Active today", d.active_today, "var(--cyan)"], ["New today", d.new_today, "#fff"],
+      ["Installs", d.installs, "#fff"], ["Google accounts", d.accounts, "var(--cyan)"], ["Messages today", d.msgs_today, "#fff"],
+      ["Messages total", d.msgs_total, "#fff"], ["Synced chats", d.synced_chats, "#fff"], ["Cloud size", (d.synced_mb ?? 0) + " MB", "#fff"],
+      ["Open reports", d.open_reports, d.open_reports ? "var(--red)" : "var(--green)"]];
+    $("tiles").innerHTML = tiles.map(([l, v, c]) => `<div class="card tile"><div class="v" style="color:${c}">${esc(v ?? 0)}</div><div class="l">${l}</div></div>`).join("");
+
+    const days = d.daily || [];
+    const max = Math.max(1, ...days.map(x => x.active)), maxM = Math.max(1, ...days.map(x => x.msgs));
+    $("chart").innerHTML = `<div style="display:flex;align-items:flex-end;gap:5px;height:150px">` + days.map(x =>
+      `<div title="${esc(x.day)}: ${x.active} active, ${x.msgs} messages" style="flex:1;display:flex;gap:2px;align-items:flex-end;height:100%">
+        <div style="flex:1;border-radius:3px;background:var(--blue);height:${Math.max(2, 100 * x.active / max)}%"></div>
+        <div style="flex:1;border-radius:3px;background:var(--cyan);height:${Math.max(2, 100 * x.msgs / maxM)}%"></div></div>`).join("") +
+      `</div><div class="row tiny muted" style="justify-content:space-between;margin-top:4px"><span>${esc((days[0] || {}).day || "")}</span><span>${esc((days[days.length - 1] || {}).day || "")}</span></div>`;
+
+    $("annList").innerHTML = (d.announcements || []).slice(0, 6).map(a => {
+      const live = a.active && (!a.expires_at || new Date(a.expires_at) > new Date());
+      return `<div><div class="row"><b class="grow">${esc(a.title)}</b>${live ? `<span class="pill live">LIVE</span> <button class="danger" data-end="${a.id}">End</button>` : '<span class="muted tiny">ended</span>'}</div><div class="small">${esc(a.body)}</div><div class="muted tiny">${rel(a.created_at)}</div></div>`;
+    }).join("") || `<div class="muted">Nothing sent yet.</div>`;
+
+    $("reports").innerHTML = (d.reports || []).map(r => `<div><div class="row"><b class="grow">${r.done ? "✓ " : "● "}${esc((r.body || "").split("\n")[0].replace("Reason: ", ""))}</b><span class="muted tiny">${rel(r.at)}</span>${r.done ? "" : ` <button data-done="${r.id}">Done</button>`}</div>
+      <details><summary class="muted tiny">${esc(r.email || "anonymous")} · ${esc(r.version || "")}</summary><pre>${esc(r.body)}</pre></details></div>`).join("") || `<div class="muted">No reports. 🎉</div>`;
+
+    $("accounts").innerHTML = (d.accounts_list || []).map(a => `<div class="row"><span class="av">${a.picture ? `<img src="${esc(a.picture)}" referrerpolicy="no-referrer" alt="">` : esc((a.name || a.email || "?").slice(0, 1).toUpperCase())}</span>
+      <div class="grow"><b>${esc(a.name || "—")}</b><div class="muted tiny">${esc(a.email)}</div></div><div class="small" style="text-align:right">${a.chats} chats<div class="muted tiny">${rel(a.last_seen)}</div></div></div>`).join("") || `<div class="muted">Nobody has signed in yet.</div>`;
+
+    $("personas").innerHTML = (d.personas || []).map(p => `<div class="row"><span class="grow">${esc(p.persona)}</span><b>${p.n}</b></div>`).join("") || `<div class="muted">No data yet.</div>`;
+
+    $("devices").innerHTML = (d.installs_list || []).map(x => `<tr><td>${esc(x.device)}</td><td>${x.online ? '<span class="pill live">ONLINE</span>' : rel(x.last_seen)}</td>
+      <td>${esc(x.android)}</td><td>${esc(x.version)}</td><td>${esc(x.persona)}</td><td>${x.msgs_total}</td><td>${esc(x.email || "")}</td><td>${rel(x.first_seen)}</td></tr>`).join("")
+      || `<tr><td colspan="8" class="muted">No devices yet — they appear when someone opens MAGIN X v-1:2 or newer.</td></tr>`;
+  }
+
+  $("annList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-end]"); if (!b) return;
+    try { await rpc("admin_mx_end_announcement", { p_key: key, p_id: Number(b.dataset.end) }); load(); } catch (err) { alert(err.message); }
+  });
+  $("reports").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-done]"); if (!b) return;
+    try { await rpc("admin_mx_report_done", { p_key: key, p_id: Number(b.dataset.done) }); load(); } catch (err) { alert(err.message); }
+  });
+  $("annSend").onclick = async () => {
+    const t = $("annTitle").value.trim(), b = $("annBody").value.trim(), h = Number($("annHours").value);
+    $("annErr").textContent = "";
+    if (!t || !b) { $("annErr").textContent = "Title and message are required."; return; }
+    if (!confirm(`Send "${t}" to every MAGIN X user?`)) return;
+    try { await rpc("admin_mx_announce", { p_key: key, p_title: t, p_body: b, p_hours: h }); $("annTitle").value = ""; $("annBody").value = ""; load(); }
+    catch (err) { $("annErr").textContent = err.message; }
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && key && mx) load(); });
+  if (key) show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Absolution Admin: black disc, pink shield, white key slot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <path android:fillColor="#FF000000" android:pathData="M24,0a24,24 0 1,0 0.01,0z" />
+  <path android:fillColor="#FFFF3D8B"
+      android:pathData="M24,9l12,4.5v8.5c0,7.6 -5.1,14.3 -12,16.5c-6.9,-2.2 -12,-8.9 -12,-16.5v-8.5z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M24,17.5a3.5,3.5 0 1,0 0.01,0z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M22.6,23h2.8v7h-2.8z" />
+</vector>

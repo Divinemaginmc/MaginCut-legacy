@@ -1,0 +1,35 @@
+name: Website media (trailer) + HD image check
+
+# Fast side job (a few minutes) so the website trailer and the FLUX HD engine can be (re)checked
+# without a full APK build. Run it from the Actions tab or `gh workflow run site-media.yml`.
+on:
+  push:
+    paths:
+      - ".github/workflows/site-media.yml"
+      - "tools/site_publish.py"
+      - "tools/maginx_probe.py"
+      - "supabase/functions/maginx-image/**"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild the trailer even if it is already published"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: MAGIN X - FLUX HD check
+        run: python3 tools/maginx_probe.py "FLUX HD" "cloud" || true
+      - name: Website - trailer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: python3 tools/site_publish.py --trailer ${{ github.event.inputs.force == 'true' && '--force' || '' }} || true

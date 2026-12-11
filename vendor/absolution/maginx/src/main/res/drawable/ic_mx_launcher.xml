@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MAGIN X orb: black disc, white ring, four-colour spark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+  <path android:fillColor="#FF000000" android:pathData="M24,0a24,24 0 1,0 0.01,0z" />
+  <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+      android:pathData="M24,9a15,15 0 1,0 0.01,0z" />
+  <path android:fillColor="#FF4F8BFF" android:pathData="M24,15l2.2,6.8l-2.2,2.2l-2.2,-2.2z" />
+  <path android:fillColor="#FFFF5A7A" android:pathData="M33,24l-6.8,2.2l-2.2,-2.2l2.2,-2.2z" />
+  <path android:fillColor="#FFFFC94D" android:pathData="M24,33l-2.2,-6.8l2.2,-2.2l2.2,2.2z" />
+  <path android:fillColor="#FF3DDC97" android:pathData="M15,24l6.8,-2.2l2.2,2.2l-2.2,2.2z" />
+</vector>

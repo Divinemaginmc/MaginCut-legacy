@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AbsAdmin" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/admin_bg</item>
+        <item name="android:colorBackground">@color/admin_bg</item>
+        <item name="android:colorPrimary">@color/admin_pink</item>
+        <item name="android:colorAccent">@color/admin_pink</item>
+        <item name="android:statusBarColor">@color/admin_bg</item>
+        <item name="android:navigationBarColor">@color/admin_bg</item>
+    </style>
+</resources>

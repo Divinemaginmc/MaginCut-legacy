@@ -1,0 +1,663 @@
+name: Build & Release Absolute Magin APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write   # website publisher: GitHub OIDC token, verified by the site-publish edge function
+
+jobs:
+  build-apk:
+    name: Test, Build & Publish APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Prepare debug keystore for APK signing
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "Decoding DEBUG_KEYSTORE_BASE64 secret"
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > debug.keystore
+          elif [ -f debug.keystore ]; then
+            echo "Using existing debug.keystore"
+          elif [ -f debug.keystore.base64 ]; then
+            echo "Decoding debug.keystore.base64"
+            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore
+          else
+            echo "Restoring persistent CI debug.keystore so all builds share the same signing certificate"
+            base64 -d <<'B64' > ci-debug-seed.p12
+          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
+          IZHVGqdGBAiseerUK7pcmAICCAA=
+          B64
+            keytool -importkeystore \
+              -srckeystore ci-debug-seed.p12 \
+              -srcstoretype PKCS12 \
+              -srcstorepass android \
+              -destkeystore debug.keystore \
+              -deststoretype PKCS12 \
+              -deststorepass android \
+              -destkeypass android \
+              -noprompt
+            rm -f ci-debug-seed.p12
+          fi
+          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+
+      - name: Prepare Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -f app/google-services.json ]; then
+            echo "Using existing app/google-services.json"
+          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "Writing app/google-services.json from GOOGLE_SERVICES_JSON secret"
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Decoding app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret"
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+          else
+            echo "::warning::app/google-services.json not found. Build will still succeed, but Firebase features require GOOGLE_SERVICES_JSON secret or app/google-services.json."
+          fi
+
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import copy, json, pathlib, re
+
+          gradle_text = pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          m = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle_text)
+          if not m:
+              raise SystemExit(0)
+          app_id = m.group(1).strip()
+
+          gs_path = pathlib.Path("app/google-services.json")
+          data = json.loads(gs_path.read_text(encoding="utf-8"))
+          clients = data.get("client") or []
+          has_match = any(
+              (c.get("client_info") or {}).get("android_client_info", {}).get("package_name") == app_id
+              for c in clients
+          )
+          if not has_match and clients:
+              print(f"::warning::app/google-services.json missing client for {app_id}; aliasing from existing project client so CI builds succeed.")
+              cloned = copy.deepcopy(clients[0])
+              cloned.setdefault("client_info", {}).setdefault("android_client_info", {})["package_name"] = app_id
+              for oc in cloned.get("oauth_client") or []:
+                  if isinstance(oc, dict) and "android_info" in oc and isinstance(oc["android_info"], dict):
+                      oc["android_info"]["package_name"] = app_id
+              data["client"] = [cloned] + clients
+              gs_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          else:
+              print(f"Verified Firebase client exists for {app_id}")
+          PY
+          fi
+
+      - name: Prepare AI keys (.env)
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          KLIPY_API_KEY: ${{ secrets.KLIPY_API_KEY }}
+          GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
+          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+          PLUGSKY_API_KEY: ${{ secrets.PLUGSKY_API_KEY }}
+          JSON2VIDEO_API_KEY: ${{ secrets.JSON2VIDEO_API_KEY }}
+          KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
+          WAVESPEED_API_KEY: ${{ secrets.WAVESPEED_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          VOICEACT_API_KEY: ${{ secrets.VOICEACT_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # GitHub OAuth app client id for "Sign in with GitHub" (public, not a secret): repository variable or secret.
+          MX_GITHUB_CLIENT_ID: ${{ vars.MX_GITHUB_CLIENT_ID || secrets.MX_GITHUB_CLIENT_ID }}
+        run: |
+          # The repository is public: .env.example only holds *_DEFAULT_VALUE placeholders. Real keys come
+          # from GitHub Actions secrets (same names) and are written to .env, which is git-ignored.
+          # Only the presence of each key is reported, never its value.
+          cp .env.example .env
+          SET=""; MISSING=""
+          for K in NVIDIA_API_KEY GROQ_API_KEY POLLINATIONS_API_KEY KLIPY_API_KEY GIPHY_API_KEY RUNCRATE_API_KEY PLUGSKY_API_KEY JSON2VIDEO_API_KEY KIE_API_KEY WAVESPEED_API_KEY FAL_KEY VOICEACT_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY HF_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            V="$(printf '%s' "${!K}" | tr -d '\r\n')"
+            if [ -n "$V" ]; then
+              grep -v "^$K=" .env > .env.tmp && mv .env.tmp .env
+              printf '%s=%s\n' "$K" "$V" >> .env
+              SET="$SET $K"
+            else
+              MISSING="$MISSING $K"
+            fi
+          done
+          if [ -n "$MX_GITHUB_CLIENT_ID" ]; then
+            grep -v "^MX_GITHUB_CLIENT_ID=" .env > .env.tmp && mv .env.tmp .env
+            printf 'MX_GITHUB_CLIENT_ID=%s\n' "$MX_GITHUB_CLIENT_ID" >> .env; echo "::notice::MAGIN X Sign in with GitHub: on (repository variable)"
+          elif grep -qE '^MX_GITHUB_CLIENT_ID=Ov23' .env; then echo "::notice::MAGIN X Sign in with GitHub: on (client id from .env.example)"
+          else echo "::notice::MAGIN X Sign in with GitHub: off (no MX_GITHUB_CLIENT_ID) - token sign-in still works"; fi
+          echo "::notice::Set from repository secrets:$SET"
+          # One line for all missing keys (GitHub shows at most 10 annotations per step).
+          [ -n "$MISSING" ] && echo "::warning::No repository secret (provider skipped):$MISSING"
+          if grep -qE '=(nvapi-|gsk_|sk_|rc_live|sk-live|wsk_|fal_sk|va_|sk-or-|hf_|cfut_)' .env.example; then
+            echo "::error::.env.example contains a real API key. Remove it - the repository is public."
+            exit 1
+          fi
+
+      # Sync server-side Cloudflare + NVIDIA image keys into Supabase via GitHub OIDC right away
+      # so `maginx-image` has fresh keys without ever baking them into the public APK.
+      - name: MAGIN X - sync server-side image keys
+        continue-on-error: true
+        run: python3 tools/site_publish.py --keys-only || true
+
+      # MAGIN X Google sign-in: the web OAuth client ID (public, it ships in every Google-sign-in APK) comes from
+      # google-services.json; the SHA-1 of the signing key is printed so the owner can register MAGIN X in Firebase.
+      - name: MAGIN X - Google sign-in config
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        run: |
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import json, pathlib
+          d = json.loads(pathlib.Path("app/google-services.json").read_text())
+          web = ""
+          pkgs = []
+          for c in d.get("client") or []:
+              pkgs.append((c.get("client_info") or {}).get("android_client_info", {}).get("package_name", ""))
+              for oc in c.get("oauth_client") or []:
+                  if oc.get("client_type") == 3 and not web:
+                      web = oc.get("client_id", "")
+              for oc in ((c.get("services") or {}).get("appinvite_service") or {}).get("other_platform_oauth_client") or []:
+                  if oc.get("client_type") == 3 and not web:
+                      web = oc.get("client_id", "")
+          proj = (d.get("project_info") or {}).get("project_id", "?")
+          if web:
+              with open(".env", "a") as f:
+                  f.write("MX_GOOGLE_WEB_CLIENT_ID=" + web + "\n")
+              print(f"::notice title=MAGIN X Google web client::{web} (Firebase project {proj})")
+          else:
+              print(f"::warning title=MAGIN X Google sign-in::No web OAuth client (type 3) in google-services.json (project {proj}) - enable Google sign-in in Firebase Authentication.")
+          print(f"::notice title=MAGIN X Firebase apps::{', '.join(p for p in pkgs if p)}")
+          PY
+          else
+            echo "::warning title=MAGIN X Google sign-in::No google-services.json - MAGIN X builds without Google sign-in."
+          fi
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > mx-cert-check.jks
+            SHA1=$(keytool -list -v -keystore mx-cert-check.jks -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_STORE_PASSWORD" 2>/dev/null | grep -m1 'SHA1:' | sed 's/.*SHA1: *//')
+            SHA256=$(keytool -list -v -keystore mx-cert-check.jks -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_STORE_PASSWORD" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+            rm -f mx-cert-check.jks
+            echo "::notice title=MAGIN X release signing SHA-1::$SHA1 (package com.absolute.maginx)"
+            echo "::notice title=MAGIN X release signing SHA-256::$SHA256"
+          elif [ -f debug.keystore ]; then
+            SHA1=$(keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android 2>/dev/null | grep -m1 'SHA1:' | sed 's/.*SHA1: *//')
+            SHA256=$(keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+            echo "::notice title=MAGIN X signing SHA-1::$SHA1 (package com.absolute.maginx)"
+            echo "::notice title=MAGIN X signing SHA-256::$SHA256"
+          fi
+
+      - name: Clean obsolete legacy files (if synced over an older branch)
+        run: |
+          rm -f \
+            app/src/main/java/com/example/ai/BazaarlinkApiService.kt \
+            app/src/main/java/com/example/ChronoInkActivity.kt \
+            app/src/main/java/com/example/ui/components/AccountProfileSheet.kt \
+            app/src/main/java/com/example/ui/components/DailyConsistencyCard.kt \
+            app/src/main/java/com/example/ui/components/NextUpCard.kt \
+            app/src/main/java/com/example/ui/components/ProactiveBriefingCard.kt \
+            app/src/main/java/com/example/ui/components/QuickCaptureBar.kt \
+            app/src/main/java/com/example/ui/screens/AccountScreen.kt \
+            app/src/main/java/com/example/ui/screens/InsightsScreen.kt \
+            app/src/main/java/com/example/ui/screens/RemindersTimelineScreen.kt \
+            app/src/main/java/com/example/ui/screens/SearchScreen.kt \
+            app/src/main/java/com/example/ui/screens/SettingsScreen.kt \
+            app/src/main/java/com/example/ui/screens/SpacesScreen.kt
+
+      - name: Publish the ABSOLUTION film to Supabase Storage (v-2:2 - no longer inside the APK)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # v-2:2: the 76 MB film is downloaded by the app on first launch over Wi-Fi (Cinema engine
+          # FilmStore). It is uploaded once to the public `absolution-media` bucket in 40 MB parts
+          # (free plan = 50 MB per file). Insert-only policy: nothing can overwrite the parts.
+          set +e
+          URL=$(grep -E '^SUPABASE_URL=' .env | cut -d= -f2- | tr -d '[:space:]')
+          KEY=$(grep -E '^SUPABASE_ANON_KEY=' .env | cut -d= -f2- | tr -d '[:space:]')
+          BASE="$URL/storage/v1/object"
+          if curl -sfI "$BASE/public/absolution-media/film/v2/manifest.json" >/dev/null; then
+            echo "::notice::Film already published to Supabase Storage."
+            exit 0
+          fi
+          mkdir -p /tmp/film && cd /tmp/film
+          if ! gh release download absolution-film-v2 --repo "$GITHUB_REPOSITORY" --pattern absolution_film_916.mp4 --output film.mp4 --clobber; then
+            echo "::warning::absolution-film-v2 release asset not found - the app keeps the real-time trailer."
+            exit 0
+          fi
+          split -b 40000000 -d -a 1 film.mp4 part
+          AUTH=()
+          case "$KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $KEY");; esac
+          PARTS=""; OK=1
+          for f in part*; do
+            SIZE=$(stat -c %s "$f"); SHA=$(sha256sum "$f" | cut -d' ' -f1)
+            CODE=$(curl -s -o /tmp/film/up.txt -w '%{http_code}' -X POST "$BASE/absolution-media/film/v2/$f" \
+              -H "apikey: $KEY" "${AUTH[@]}" -H "Content-Type: application/octet-stream" -H "x-upsert: false" --data-binary "@$f")
+            echo "upload $f -> $CODE"
+            if [ "$CODE" != "200" ]; then
+              cat /tmp/film/up.txt; echo
+              # Already there from an earlier run? Accept it only if the public copy has the same size.
+              HAVE=$(curl -sfI "$BASE/public/absolution-media/film/v2/$f" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')
+              [ "$HAVE" = "$SIZE" ] || OK=0
+            fi
+            PARTS="$PARTS{\"name\":\"$f\",\"size\":$SIZE,\"sha256\":\"$SHA\"},"
+          done
+          TOTAL=$(stat -c %s film.mp4); ALL=$(sha256sum film.mp4 | cut -d' ' -f1)
+          echo "{\"version\":2,\"total\":$TOTAL,\"sha256\":\"$ALL\",\"parts\":[${PARTS%,}]}" > manifest.json
+          cat manifest.json
+          if [ "$OK" != "1" ]; then echo "::warning::Film parts failed to upload - manifest not published (app keeps the real-time trailer)."; exit 0; fi
+          curl -s -X POST "$BASE/absolution-media/film/v2/manifest.json" -H "apikey: $KEY" "${AUTH[@]}" \
+            -H "Content-Type: application/json" -H "x-upsert: false" --data-binary @manifest.json; echo
+          exit 0
+
+      - name: Absolution version (v-MAJOR:MINOR · date)
+        run: |
+          MAJOR=$(grep -E '^major=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          MINOR=$(grep -E '^minor=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          MAJOR=${MAJOR:-2}; MINOR=${MINOR:-0}
+          echo "ABS_MAJOR=$MAJOR" >> "$GITHUB_ENV"
+          echo "ABS_MINOR=$MINOR" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          echo "ABS_LABEL=Absolution v-$MAJOR:$MINOR · $(date -u '+%-d %b %Y')" >> "$GITHUB_ENV"
+
+      - name: Regexes compile on Android (ICU)
+        # The JVM unit tests accept patterns that crash on a phone (e.g. an unescaped "}"); ICU is what Android uses.
+        run: |
+          python3 -m pip install --quiet pyicu-wheels
+          python3 tools/check_android_regex.py app/src/main/java maginx/src/main/java
+
+      - name: Run unit tests and build APK
+        env:
+          # versionCode stays the run number: it only ever goes up, so every build installs over the last.
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: "${{ env.ABS_MAJOR }}.${{ env.ABS_MINOR }}.${{ github.run_number }}"
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest :app:assembleOptimized 2>&1 | tee gradle-build.log
+
+      - name: Surface build/test errors as annotations
+        if: failure()
+        run: |
+          {
+            grep -E '^e: |error:|What went wrong|FAILED' gradle-build.log | head -n 60 || true
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -f "$f" ] || continue
+              python3 - "$f" <<'PY' || true
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          for case in root.iter('testcase'):
+              for tag in ('failure', 'error'):
+                  for node in case.findall(tag):
+                      msg = (node.get('message') or '')[:300]
+                      trace = (node.text or '').strip().splitlines()[:6]
+                      print(f"TEST {case.get('classname')}.{case.get('name')}: {msg}")
+                      for line in trace:
+                          print("    " + line.strip()[:200])
+          PY
+            done
+          } > failure-summary.txt
+          cat failure-summary.txt
+          body=$(head -c 6000 failure-summary.txt | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+          echo "::error title=Build failure summary::${body}"
+
+      - name: Align (16KB) and sign APK (v2 + v3)
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+
+          RAW_APK="app/build/outputs/apk/optimized/app-optimized.apk"
+          UNSIGNED_APK="app/build/outputs/apk/optimized/app-optimized-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/optimized/app-optimized-aligned.apk"
+          SIGNED_APK="Absolution-build-${{ github.run_number }}.apk"
+
+          python3 - "$RAW_APK" "$UNSIGNED_APK" <<'PY'
+          import sys, zipfile
+
+          raw_apk, unsigned_apk = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(raw_apk, "r") as zin, zipfile.ZipFile(unsigned_apk, "w") as zout:
+              for item in zin.infolist():
+                  upper = item.filename.upper()
+                  if upper.startswith("META-INF/") and "/" not in upper[9:] and (
+                      upper == "META-INF/MANIFEST.MF"
+                      or upper.endswith((".SF", ".RSA", ".DSA", ".EC"))
+                      or upper.startswith("META-INF/SIG-")
+                  ):
+                      continue
+                  data = zin.read(item.filename)
+                  clean = zipfile.ZipInfo(filename=item.filename, date_time=item.date_time)
+                  clean.compress_type = item.compress_type
+                  clean.create_system = item.create_system
+                  clean.external_attr = item.external_attr
+                  clean.internal_attr = item.internal_attr
+                  clean.flag_bits = item.flag_bits & ~0x08
+                  clean.extra = b""
+                  zout.writestr(clean, data, compress_type=item.compress_type)
+          PY
+
+          "$ZIPALIGN" -f -P 16 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          rm -f "$UNSIGNED_APK"
+
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > release.jks
+            "$APKSIGNER" sign \
+              --ks release.jks \
+              --ks-key-alias "$RELEASE_KEY_ALIAS" \
+              --ks-pass "pass:$RELEASE_STORE_PASSWORD" \
+              --key-pass "pass:$RELEASE_KEY_PASSWORD" \
+              --min-sdk-version 24 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --v4-signing-enabled false \
+              --out "$SIGNED_APK" \
+              "$ALIGNED_APK"
+            rm -f release.jks
+          else
+            "$APKSIGNER" sign \
+              --ks debug.keystore \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --min-sdk-version 24 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --v4-signing-enabled false \
+              --out "$SIGNED_APK" \
+              "$ALIGNED_APK"
+          fi
+
+          python3 - "$SIGNED_APK" <<'PY'
+          import sys, zipfile
+
+          with zipfile.ZipFile(sys.argv[1], "r") as zf:
+              arsc = zf.getinfo("resources.arsc")
+              if arsc.compress_type != zipfile.ZIP_STORED:
+                  raise SystemExit("ERROR: resources.arsc must remain uncompressed (ZIP_STORED)")
+          PY
+
+          "$ZIPALIGN" -c -P 16 4 "$SIGNED_APK"
+          "$APKSIGNER" verify -v --min-sdk-version 24 --print-certs "$SIGNED_APK"
+          BADGING=$("$AAPT2" dump badging "$SIGNED_APK")
+          printf '%s\n' "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:" || true
+
+      - name: Publish direct .apk to GitHub Releases (no .zip)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-build-${{ github.run_number }}"
+          APK_NAME="Absolution-build-${{ github.run_number }}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_NAME" --clobber
+          else
+            gh release create "$TAG" "$APK_NAME" \
+              --title "${{ env.ABS_LABEL }} (Build #${{ github.run_number }})" \
+              --notes "${{ env.ABS_LABEL }}. Direct installable signed APK (16KB-aligned, v2+v3 signed) built from commit ${{ github.sha }}." \
+              --latest
+          fi
+
+      # MAGIN X template previews: render missing ones into maginx/src/main/assets/tpl and commit them back,
+      # so the APK ships with previews (no live loading on the phone). Never blocks the build.
+      - name: MAGIN X - template previews
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          python3 tools/maginx_previews.py --budget 840 || true
+          if [ -n "$(git status --porcelain maginx/src/main/assets/tpl)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add maginx/src/main/assets/tpl
+            git commit -m "MAGIN X: add template previews [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || echo "::warning::Could not push previews; they are still bundled in this build"
+          fi
+          echo "::notice title=MAGIN X previews::$(ls maginx/src/main/assets/tpl 2>/dev/null | wc -l) previews bundled"
+
+      # MAGIN X plugin health: one annotation per free service (web search, weather, currency, photo edit...).
+      - name: MAGIN X - plugin health check
+        continue-on-error: true
+        timeout-minutes: 6
+        run: python3 tools/maginx_probe.py || true
+
+      # MAGIN X: LIVE end-to-end tool calling (real MCP servers + real engines, the app's own classes). Report only.
+      - name: MAGIN X - live tool-calling test
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          MX_LIVE: "1"
+        run: |
+          gradle :maginx:testDebugUnitTest --tests 'com.absolute.maginx.live.*' -q 2>&1 | tail -n 40 || true
+          [ -f maginx/build/live-persona-report.md ] && cat maginx/build/live-persona-report.md >> maginx/build/live-agent-report.md
+          [ -f maginx/build/live-research-report.md ] && cat maginx/build/live-research-report.md >> maginx/build/live-agent-report.md
+          R=maginx/build/live-agent-report.md
+          if [ -f "$R" ]; then
+            cat "$R" >> "$GITHUB_STEP_SUMMARY"
+            python3 - "$R" <<'PY'
+          import sys
+          t = open(sys.argv[1], encoding="utf-8").read()
+          enc = lambda s: s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          chunks = [t[i:i + 3800] for i in range(0, len(t), 3800)][:10]
+          for n, c in enumerate(chunks, 1):
+              print(f"::notice title=LIVE tool calls {n}/{len(chunks)}::{enc(c)}")
+          PY
+          else
+            echo "::warning title=LIVE tool calls::no report written"
+          fi
+
+      # MAGIN X: separate side-app APK, published in the same release. Never blocks Absolution.
+      - name: MAGIN X - test, build, sign, publish
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_CODE: ${{ github.run_number }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          if ! gradle :maginx:testDebugUnitTest :maginx:assembleOptimized --rerun-tasks --no-build-cache 2>&1 | tee maginx-build.log; then
+            {
+              grep -E '^e: |error:|What went wrong|FAILED' maginx-build.log | head -n 60 || true
+              for f in maginx/build/test-results/testDebugUnitTest/*.xml; do
+                [ -f "$f" ] || continue
+                grep -oE '<testcase [^>]*name="[^"]*"|<failure message="[^"]{0,300}' "$f" | grep -B1 '<failure' || true
+              done
+            } > maginx-failure.txt
+            cat maginx-failure.txt
+            body=$(head -c 6000 maginx-failure.txt | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=MAGIN X build failure::${body}"
+            exit 1
+          fi
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          RAW="maginx/build/outputs/apk/optimized/maginx-optimized.apk"
+          OUT="MAGINX-build-${{ github.run_number }}.apk"
+          python3 - "$RAW" mx-unsigned.apk <<'PY'
+          import sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w") as zout:
+              for item in zin.infolist():
+                  up = item.filename.upper()
+                  if up.startswith("META-INF/") and "/" not in up[9:] and (
+                      up == "META-INF/MANIFEST.MF" or up.endswith((".SF", ".RSA", ".DSA", ".EC")) or up.startswith("META-INF/SIG-")):
+                      continue
+                  info = zipfile.ZipInfo(filename=item.filename, date_time=item.date_time)
+                  info.compress_type = item.compress_type
+                  info.create_system = item.create_system
+                  info.external_attr = item.external_attr
+                  info.internal_attr = item.internal_attr
+                  info.flag_bits = item.flag_bits & ~0x08
+                  info.extra = b""
+                  zout.writestr(info, zin.read(item.filename), compress_type=item.compress_type)
+          PY
+          "$ZIPALIGN" -f -P 16 4 mx-unsigned.apk mx-aligned.apk
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_KEY_ALIAS" ]; then
+            echo "::notice title=MAGIN X signing::Signing $OUT with RELEASE_KEYSTORE_BASE64 ($RELEASE_KEY_ALIAS)"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > mx-release.jks
+            "$APKSIGNER" sign \
+              --ks mx-release.jks \
+              --ks-key-alias "$RELEASE_KEY_ALIAS" \
+              --ks-pass "pass:$RELEASE_STORE_PASSWORD" \
+              --key-pass "pass:$RELEASE_KEY_PASSWORD" \
+              --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+              --out "$OUT" mx-aligned.apk
+            rm -f mx-release.jks
+          else
+            echo "::warning title=MAGIN X signing::RELEASE_KEYSTORE_BASE64 not set; falling back to debug.keystore"
+            "$APKSIGNER" sign --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+              --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+              --out "$OUT" mx-aligned.apk
+          fi
+          "$APKSIGNER" verify -v --min-sdk-version 24 --print-certs "$OUT"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          MX_BADGING=$("$AAPT2" dump badging "$OUT" | grep -E "^package:")
+          MX_SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
+          MX_SIZE=$(stat -c%s "$OUT")
+          echo "::notice title=MAGIN X badging::$MX_BADGING · sha256=$MX_SHA · $MX_SIZE bytes"
+          {
+            echo "MAGINX-build-${{ github.run_number }}.apk"
+            echo "  $MX_BADGING"
+            echo "  sha256=$MX_SHA"
+            echo "  size=$MX_SIZE bytes"
+          } > "MAGINX-build-${{ github.run_number }}-SHA256SUMS.txt"
+          gh release upload "apk-build-${{ github.run_number }}" "$OUT" --clobber
+          gh release upload "apk-build-${{ github.run_number }}" "MAGINX-build-${{ github.run_number }}-SHA256SUMS.txt" --clobber
+          gh release view "apk-build-${{ github.run_number }}" --json body -q .body > mx-notes.md
+          {
+            cat mx-notes.md
+            echo ""
+            echo "**MAGIN X APK proof:** $MX_BADGING · sha256 $MX_SHA · $MX_SIZE bytes"
+          } > mx-notes-new.md
+          gh release edit "apk-build-${{ github.run_number }}" --notes-file mx-notes-new.md
+          echo "::notice title=MAGIN X::Published $OUT"
+
+      # Absolution Admin: owner-console connector app (WebView of absolution-app.vercel.app/admin.html).
+      # Own APK in the same release; never blocks Absolution or MAGIN X. Not published on the public website.
+      - name: Admin app - build, sign, publish
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          if ! gradle :admin:assembleOptimized 2>&1 | tee admin-build.log; then
+            body=$(grep -E '^e: |error:|What went wrong|FAILED' admin-build.log | head -n 40 | head -c 5000 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=Admin app build failure::${body}"
+            exit 1
+          fi
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          RAW="admin/build/outputs/apk/optimized/admin-optimized.apk"
+          OUT="Admin-build-${{ github.run_number }}.apk"
+          python3 - "$RAW" admin-unsigned.apk <<'PY'
+          import sys, zipfile
+          src, dst = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w") as zout:
+              for item in zin.infolist():
+                  up = item.filename.upper()
+                  if up.startswith("META-INF/") and "/" not in up[9:] and (
+                      up == "META-INF/MANIFEST.MF" or up.endswith((".SF", ".RSA", ".DSA", ".EC")) or up.startswith("META-INF/SIG-")):
+                      continue
+                  info = zipfile.ZipInfo(filename=item.filename, date_time=item.date_time)
+                  info.compress_type = item.compress_type
+                  info.external_attr = item.external_attr
+                  zout.writestr(info, zin.read(item.filename), compress_type=item.compress_type)
+          PY
+          "$ZIPALIGN" -f -P 16 4 admin-unsigned.apk admin-aligned.apk
+          "$APKSIGNER" sign --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+            --out "$OUT" admin-aligned.apk
+          "$APKSIGNER" verify --min-sdk-version 24 "$OUT"
+          gh release upload "apk-build-${{ github.run_number }}" "$OUT" --clobber
+          echo "::notice title=Admin app::Published $OUT ($(du -h "$OUT" | cut -f1))"
+
+      # Website (absolution-app.vercel.app): latest APKs (40 MB parts when big), the trailer (web cut,
+      # once) and the site art go to the public absolution-media bucket + the public site catalog.
+      - name: Website - publish apps, trailer and art
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: python3 tools/site_publish.py || true

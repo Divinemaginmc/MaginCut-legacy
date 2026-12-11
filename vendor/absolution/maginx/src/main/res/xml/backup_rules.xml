@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup (Android 6-11): chats + settings go to the user's own Google account. Images stay out to keep
+     the backup under Google's 25 MB per-app limit; the in-app "Back up chats" zip includes them. -->
+<full-backup-content>
+  <include domain="file" path="threads/" />
+  <include domain="sharedpref" path="maginx.xml" />
+</full-backup-content>

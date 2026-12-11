@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+  @font-face { font-family: 'Chakra'; src: url('chakra.ttf'); font-weight: 700; }
+  html,body{margin:0;padding:0;background:#14040d;overflow:hidden;width:100%;height:100%;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+  #ans{position:fixed;left:12px;right:12px;bottom:18px;display:none;gap:8px}
+  #ans input{flex:1;font:700 18px Chakra,sans-serif;color:#fff;background:rgba(30,8,22,.92);border:2px solid #ff2e9a;
+    border-radius:14px;padding:12px 14px;outline:none;box-shadow:0 0 18px rgba(255,46,154,.35)}
+  #ans button{font:700 16px Chakra,sans-serif;color:#14040d;background:linear-gradient(135deg,#2ef2ff,#ff2e9a);border:0;border-radius:14px;padding:0 18px}
+  #ans.bad input{animation:bad .35s;border-color:#ff4d6d}
+  @keyframes bad{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<form id="ans" autocomplete="off"><input id="ansIn" placeholder="Type your answer…" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">SEND</button></form>
+<script src="arcade.js"></script>
+</body>
+</html>

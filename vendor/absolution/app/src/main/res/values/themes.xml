@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/splash_dark_bg</item>
+    </style>
+
+    <!-- Full-screen, cutout-aware dialog window used by EdgeToEdgeDialog. -->
+    <style name="Animation.EdgeToEdgeDialog" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/edge_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/edge_dialog_exit</item>
+    </style>
+
+    <style name="Theme.EdgeToEdgeDialog" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.EdgeToEdgeDialog</item>
+    </style>
+</resources>

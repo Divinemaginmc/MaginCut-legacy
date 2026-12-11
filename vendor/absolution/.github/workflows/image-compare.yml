@@ -1,0 +1,24 @@
+name: Image engine comparison
+
+# Same prompt through every image engine MAGIN X can use. Results are git blobs (see the run's notices).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/image-compare.yml'
+      - 'tools/image_compare/**'
+
+permissions:
+  contents: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+        run: python3 tools/image_compare/compare.py

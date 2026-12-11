@@ -1,0 +1,19 @@
+# MAGIN X Cloudflare helper. Deploy:  npx wrangler deploy   (or the Deploy button in README.md)
+name = "maginx-helper"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+# Notes + the scheduled pings list. Recent Wrangler versions create the namespace for you on the first deploy;
+# on older ones run `npx wrangler kv namespace create MX_KV` and paste the id here.
+[[kv_namespaces]]
+binding = "MX_KV"
+
+# Scheduled pings (keeps free Supabase / Render projects awake). Every 6 hours.
+[triggers]
+crons = ["17 */6 * * *"]
+
+# Secrets are never stored here. After deploying:
+#   npx wrangler secret put MX_KEY          (20+ random characters; paste the same key into MAGIN X)
+#   npx wrangler secret put TG_BOT_TOKEN    (optional, from @BotFather)
+#   npx wrangler secret put TG_CHAT_ID      (optional, e.g. -1001234567890)

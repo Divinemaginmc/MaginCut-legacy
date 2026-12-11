@@ -1,0 +1,26 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.env
+debug.keystore
+*-debug.log
+
+# Film is bundled by CI from the absolution-film-v2 release (too big for git)
+app/src/main/res/raw/absolution_film.mp4
+
+# npm installs (apps-site, cloudflare-helper)
+node_modules/
+__pycache__/

@@ -1,0 +1,6 @@
+{
+  "name": "Absolution",
+  "description": "A fast, YouTube-inspired memory vault for saving photos, writings, YouTube clips, and self-reminders with 100% local on-device AI, Google Images search, and fact-checking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
