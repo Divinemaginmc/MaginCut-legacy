@@ -548,6 +548,7 @@ private fun Transport(
     onFullscreen: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(Dimens.transport).padding(horizontal = Spacing.md)) {
+        val availableWidth = maxWidth
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 buildAnnotatedString {
@@ -562,7 +563,7 @@ private fun Transport(
             )
             IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, stringResource(if (playing) R.string.previewPane_pause else R.string.previewPane_play), onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
             Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (keyframe != null && maxWidth >= 340.dp) {
+                if (keyframe != null && availableWidth >= 340.dp) {
                     IconAction(
                         if (keyframe) ConcatIcons.KeyframeFilled else ConcatIcons.Keyframe,
                         stringResource(R.string.phoneEditor_keyframe),
