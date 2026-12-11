@@ -150,7 +150,7 @@ fun FadePanel(clip: Clip, onApply: (Double, Double) -> Unit, onClose: () -> Unit
     }
 }
 
-val TEXT_COLOURS = listOf("#ffffff", "#000000", "#cbf53f", "#ffd60a", "#ff9f0a", "#ff375f", "#bf5af2", "#0a84ff", "#30d158")
+val TEXT_COLOURS = listOf("#ffffff", "#000000", "#22d3ee", "#ffd60a", "#ff9f0a", "#ff375f", "#bf5af2", "#0a84ff", "#30d158")
 
 fun colourOf(hex: String): Color = try {
     Color(android.graphics.Color.parseColor(hex))
@@ -260,7 +260,7 @@ fun PackagePanel(
         stringResource(shelf.title),
         onClose = onClose,
         onConfirm = onClose,
-        actions = { GhostButton(stringResource(R.string.common_all), onMore, icon = ConcatIcons.Search, height = 32.dp, modifier = Modifier.padding(end = Spacing.sm)) },
+        actions = { GhostButton(stringResource(R.string.common_all), onMore, icon = ConcatIcons.Search, height = 44.dp, modifier = Modifier.padding(end = Spacing.sm)) },
         padding = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.xs),
     ) {
         when {
@@ -404,7 +404,7 @@ fun AspectPanel(view: ProjectView, onPick: (AspectChoice) -> Unit, onClose: () -
     }
 }
 
-private val BACKGROUNDS = listOf("#000000", "#ffffff", "#1e1e22", "#cbf53f", "#ff375f", "#0a84ff", "#ffd60a", "#bf5af2")
+private val BACKGROUNDS = listOf("#000000", "#ffffff", "#14171d", "#22d3ee", "#ff375f", "#0a84ff", "#ffd60a", "#bf5af2")
 
 @Composable
 fun BackgroundPanel(onPick: (JSONObject) -> Unit, onClose: () -> Unit) {

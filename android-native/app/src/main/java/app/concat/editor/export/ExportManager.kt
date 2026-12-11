@@ -123,6 +123,7 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
     /** Starts rendering [path] as [choice] says; the frame keeps the timeline's shape. */
     suspend fun start(path: String, title: String, width: Int, height: Int, choice: ExportChoice): Result<Unit> {
         if (_state.value is ExportState.Running) return Result.failure(IllegalStateException(context.getString(R.string.phoneExport_alreadyRunning)))
+        if (api.engine.isFake) return Result.failure(IllegalStateException(context.getString(R.string.phoneExport_requiresNativeEngine)))
         val (w, h) = sized(width, height, choice.shortSide)
         lastChoice = choice
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }

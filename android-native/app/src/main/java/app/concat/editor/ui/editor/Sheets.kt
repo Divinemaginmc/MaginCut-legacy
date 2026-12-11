@@ -94,25 +94,29 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
             when (val now = state) {
                 ExportState.Idle -> {
                     Text(stringResource(R.string.common_export), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    val view = editor.view
-                    ExportLabel(stringResource(R.string.export_resolution))
-                    ExportChips(EXPORT_SIDES.map { it.first }, choice.shortSide, { side -> EXPORT_SIDES.first { it.first == side }.second }) {
-                        choice = choice.copy(shortSide = it)
+                    if (!model.hasNativeEngine) {
+                        Text(stringResource(R.string.phoneExport_requiresNativeEngine), color = Palette.muted, fontSize = 13.sp)
+                    } else {
+                        val view = editor.view
+                        ExportLabel(stringResource(R.string.export_resolution))
+                        ExportChips(EXPORT_SIDES.map { it.first }, choice.shortSide, { side -> EXPORT_SIDES.first { it.first == side }.second }) {
+                            choice = choice.copy(shortSide = it)
+                        }
+                        ExportLabel(stringResource(R.string.common_frameRate))
+                        val asTimeline = stringResource(R.string.export_asTheTimeline)
+                        ExportChips(listOf<Int?>(null) + EXPORT_RATES, choice.fps, { it?.toString() ?: asTimeline }) {
+                            choice = choice.copy(fps = it)
+                        }
+                        ExportLabel(stringResource(R.string.phoneExport_quality))
+                        ExportChips(ExportQuality.entries, choice.quality, { stringResource(it.label) }) {
+                            choice = choice.copy(quality = it)
+                        }
+                        if (view != null && view.duration > 0) {
+                            val bytes = choice.estimate(view.width, view.height, view.fps, view.duration)
+                            Text(stringResource(R.string.phoneExport_estimate, sizeLabel(bytes)), color = Palette.muted, fontSize = 12.sp)
+                        }
+                        Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_export)) }
                     }
-                    ExportLabel(stringResource(R.string.common_frameRate))
-                    val asTimeline = stringResource(R.string.export_asTheTimeline)
-                    ExportChips(listOf<Int?>(null) + EXPORT_RATES, choice.fps, { it?.toString() ?: asTimeline }) {
-                        choice = choice.copy(fps = it)
-                    }
-                    ExportLabel(stringResource(R.string.phoneExport_quality))
-                    ExportChips(ExportQuality.entries, choice.quality, { stringResource(it.label) }) {
-                        choice = choice.copy(quality = it)
-                    }
-                    if (view != null && view.duration > 0) {
-                        val bytes = choice.estimate(view.width, view.height, view.fps, view.duration)
-                        Text(stringResource(R.string.phoneExport_estimate, sizeLabel(bytes)), color = Palette.muted, fontSize = 12.sp)
-                    }
-                    Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_export)) }
                 }
                 is ExportState.Running -> {
                     Text(stringResource(R.string.phoneSheets_exporting, now.title), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)

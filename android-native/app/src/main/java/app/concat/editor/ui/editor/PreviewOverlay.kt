@@ -341,7 +341,7 @@ fun PreviewOverlay(
             drawCircle(Color.Black.copy(alpha = 0.3f * alpha), 7.dp.toPx(), corner)
             drawCircle(Color.White.copy(alpha = alpha), 6.dp.toPx(), corner)
         }
-        // The bottom-right handle scales and turns: lime, with the turn mark.
+        // The bottom-right handle scales and turns: cyan, with the turn mark.
         val handle = corners[2]
         val r = 12.dp.toPx()
         drawCircle(Color.Black.copy(alpha = 0.3f * alpha), r + 1.dp.toPx(), handle)

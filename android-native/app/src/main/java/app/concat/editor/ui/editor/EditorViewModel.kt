@@ -78,6 +78,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     val ui: StateFlow<EditorUi> = _ui
     val exports get() = app.exports
     val models get() = app.models
+    val hasNativeEngine get() = !api.engine.isFake
 
     @Volatile private var preview: PreviewBridge? = null
     /** The surface waiting for the preview, when it came first. */

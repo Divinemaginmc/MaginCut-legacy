@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
@@ -66,6 +67,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.concat.editor.api.ClipKind
+import app.concat.editor.api.Commands
 import app.concat.editor.api.ProjectInfo
 import app.concat.editor.concat
 import app.concat.editor.ui.components.ChoiceChip
@@ -97,6 +100,7 @@ data class ProjectsUi(
     val loading: Boolean = true,
     val message: String? = null,
     val fake: Boolean = false,
+    val demoMaking: Boolean = false,
 )
 
 /** The aspect choices for a new project, as frame sizes. */
@@ -108,10 +112,12 @@ enum class Aspect(val label: String, val width: Int, val height: Int) {
 
 private const val THUMBNAIL = ".concat-thumb.png"
 private const val CARD = ".concat-card.json"
+private const val DEMO_MARKER = ".magincut-demo"
+private val DEMO_CLIPS = listOf("first-light.mp4", "open-road.mp4", "after-hours.mp4")
 
 class ProjectsViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application.concat
-    private val _ui = MutableStateFlow(ProjectsUi())
+    private val _ui = MutableStateFlow(ProjectsUi(fake = app.api.engine.isFake))
     val ui: StateFlow<ProjectsUi> = _ui
 
     fun reload() {
@@ -162,6 +168,78 @@ class ProjectsViewModel(application: Application) : AndroidViewModel(application
                 onOpen(path)
             } catch (error: Exception) {
                 _ui.update { it.copy(message = error.message) }
+            }
+        }
+    }
+
+    /** Builds a real 9:16 project from the three short videos bundled with the app. */
+    fun createDemo(onOpen: (String) -> Unit) {
+        if (app.api.engine.isFake) {
+            _ui.update { it.copy(message = getApplication<Application>().getString(R.string.phoneProjects_demoNeedsEngine)) }
+            return
+        }
+        if (_ui.value.demoMaking) return
+        _ui.update { it.copy(demoMaking = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val path = makeDemoProject()
+                _ui.update { it.copy(demoMaking = false) }
+                reload()
+                onOpen(path)
+            } catch (error: Exception) {
+                _ui.update { it.copy(demoMaking = false, message = error.message) }
+            }
+        }
+    }
+
+    /** Reuses the marked demo project, or imports the bundled source clips into a new one. */
+    private suspend fun makeDemoProject(): String {
+        val baseName = "MaginCut Three Clip Demo"
+        var suffix = 1
+        var name: String
+        var folder: File
+        while (true) {
+            name = if (suffix == 1) baseName else "$baseName $suffix"
+            folder = File(app.projectsDir, name)
+            if (File(folder, DEMO_MARKER).exists()) {
+                app.api.open(folder.absolutePath)
+                return folder.absolutePath
+            }
+            if (!folder.exists()) break
+            suffix++
+        }
+
+        val path = app.api.createProject(app.projectsDir.absolutePath, name, 1080, 1920, 30)
+        var saved = false
+        try {
+            val mediaFolder = File(path, "MaginCut Media").apply { mkdirs() }
+            val ids = DEMO_CLIPS.map { asset ->
+                val target = File(mediaFolder, asset)
+                withContext(Dispatchers.IO) {
+                    getApplication<Application>().assets.open("magin-demo/$asset").use { input ->
+                        target.outputStream().use { output -> input.copyTo(output, 1 shl 20) }
+                    }
+                }
+                val imported = app.api.import(path, target.absolutePath)
+                imported.createdId
+                    ?: imported.media.firstOrNull { it.path == target.absolutePath }?.id
+                    ?: error("The demo clip $asset was not imported")
+            }
+            val view = app.api.apply(path, Commands.addClipsInSequence(ids, 0.0))
+            val videoClips = view.clips.filter { it.kind == ClipKind.Video }
+            check(videoClips.size == DEMO_CLIPS.size) { "The demo needs all three video clips" }
+            app.api.apply(path, Commands.setCover(time = 0.0))
+            app.api.close(path, save = true)
+            File(path, DEMO_MARKER).writeText("magincut demo v1\n")
+            saved = true
+            return path
+        } finally {
+            if (!saved) {
+                try {
+                    app.api.close(path, save = false)
+                } catch (_: Exception) {
+                }
+                withContext(Dispatchers.IO) { File(path).deleteRecursively() }
             }
         }
     }
@@ -278,7 +356,7 @@ fun ProjectsScreen(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Concat", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
+                    Text("MaginCut", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
                     IconAction(ConcatIcons.Settings, stringResource(R.string.common_settings), onSettings)
                 }
                 if (ui.fake) {
@@ -288,10 +366,21 @@ fun ProjectsScreen(
         }
         item(span = { GridItemSpan(maxLineSpan) }) { NewProjectCard { creating = "" } }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                QuickAction(ConcatIcons.Rows, stringResource(R.string.mediaPane_autoCaptions), Modifier.weight(1f)) { creating = "captions" }
-                QuickAction(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), Modifier.weight(1f)) { creating = "speech" }
-                QuickAction(ConcatIcons.Slot, stringResource(R.string.mediaPane_templates), Modifier.weight(1f)) { templates = true }
+            DemoProjectCard(
+                preparing = ui.demoMaking,
+                enabled = !ui.loading && !ui.fake,
+                requiresNativeEngine = ui.fake,
+            ) {
+                model.createDemo { path -> onOpen(path, null) }
+            }
+        }
+        if (!ui.fake) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    QuickAction(ConcatIcons.Rows, stringResource(R.string.mediaPane_autoCaptions), Modifier.weight(1f), enabled = !ui.loading) { creating = "captions" }
+                    QuickAction(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), Modifier.weight(1f), enabled = !ui.loading) { creating = "speech" }
+                    QuickAction(ConcatIcons.Slot, stringResource(R.string.mediaPane_templates), Modifier.weight(1f), enabled = !ui.loading) { templates = true }
+                }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -322,7 +411,8 @@ fun ProjectsScreen(
         }
         items(shown, key = { it.info.path }) { card ->
             ProjectTile(
-                card,
+                card = card,
+                allowSaveTemplate = !ui.fake,
                 onOpen = { onOpen(card.info.path, null) },
                 onRename = { renaming = card.info },
                 onDuplicate = { model.duplicate(card.info) },
@@ -403,6 +493,39 @@ private fun NewProjectCard(onClick: () -> Unit) {
 }
 
 @Composable
+private fun DemoProjectCard(preparing: Boolean, enabled: Boolean, requiresNativeEngine: Boolean, onClick: () -> Unit) {
+    val title = stringResource(if (preparing) R.string.phoneProjects_demoPreparing else R.string.phoneProjects_demoTitle)
+    val note = stringResource(if (requiresNativeEngine) R.string.phoneProjects_demoNeedsEngine else R.string.phoneProjects_demoNote)
+    Row(
+        Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(Radii.xl))
+            .background(Brush.linearGradient(listOf(Color(0xFF102129), Color(0xFF14171D))))
+            .border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.xl))
+            .clickable(enabled = enabled && !preparing, onClickLabel = title, onClick = onClick)
+            .padding(horizontal = Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(ConcatColors.accentSoft), contentAlignment = Alignment.Center) {
+            ConcatIcon(ConcatIcons.CirclePlay, tint = ConcatColors.accent, size = 25.dp, label = title)
+        }
+        Spacer(Modifier.width(Spacing.md))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = ConcatType.heading, color = ConcatColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(note, style = ConcatType.caption, color = ConcatColors.fgMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(Spacing.sm))
+        if (preparing) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = ConcatColors.accent, strokeWidth = 2.dp)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(Color(0xFF316D72), Color(0xFF518879), Color(0xFFBB8C63)).forEach { color ->
+                    Box(Modifier.width(8.dp).height(28.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, note: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
         modifier.height(88.dp).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)
@@ -433,7 +556,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         cursorBrush = SolidColor(ConcatColors.accent),
         decorationBox = { field ->
             Row(
-                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(Radii.md)).background(ConcatColors.launchField).padding(horizontal = Spacing.md),
+                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(Radii.md)).background(ConcatColors.launchField).padding(horizontal = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ConcatIcon(ConcatIcons.Search, tint = ConcatColors.fgDim, size = 18.dp)
@@ -449,7 +572,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onSaveTemplate: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectTile(card: ProjectCard, allowSaveTemplate: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onSaveTemplate: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val project = card.info
@@ -489,7 +612,7 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
                     .clip(RoundedCornerShape(Radii.xs)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp, vertical = 2.dp),
             )
             Box(Modifier.align(Alignment.TopEnd)) {
-                IconAction(ConcatIcons.More, stringResource(R.string.trackHeader_more), { menu = true }, tint = Color.White, size = 18.dp, box = 36.dp)
+                IconAction(ConcatIcons.More, stringResource(R.string.trackHeader_more), { menu = true }, tint = Color.White, size = 18.dp, box = 44.dp)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = ConcatColors.launchRaised) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.phoneCommon_rename)) }, leadingIcon = { ConcatIcon(ConcatIcons.TextMark, size = 18.dp) }, onClick = {
                         menu = false
@@ -499,10 +622,12 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
                         menu = false
                         onDuplicate()
                     })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.phoneTemplates_saveAs)) }, leadingIcon = { ConcatIcon(ConcatIcons.Slot, size = 18.dp) }, onClick = {
-                        menu = false
-                        onSaveTemplate()
-                    })
+                    if (allowSaveTemplate) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.phoneTemplates_saveAs)) }, leadingIcon = { ConcatIcon(ConcatIcons.Slot, size = 18.dp) }, onClick = {
+                            menu = false
+                            onSaveTemplate()
+                        })
+                    }
                     DropdownMenuItem(text = { Text(stringResource(R.string.common_delete), color = ConcatColors.danger) }, leadingIcon = { ConcatIcon(ConcatIcons.Trash, tint = ConcatColors.danger, size = 18.dp) }, onClick = {
                         menu = false
                         onDelete()

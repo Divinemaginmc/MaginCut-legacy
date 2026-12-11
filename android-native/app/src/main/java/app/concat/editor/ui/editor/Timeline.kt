@@ -169,6 +169,7 @@ fun Timeline(
     onTrim: (clipId: String, edge: String, delta: Double) -> Unit,
     onAddMedia: () -> Unit,
     onTransition: (nextClipId: String) -> Unit,
+    transitionsEnabled: Boolean = true,
     onMuteTrack: (trackId: String, muted: Boolean) -> Unit,
     onCover: () -> Unit,
     modifier: Modifier = Modifier,
@@ -197,6 +198,7 @@ fun Timeline(
     val trim by rememberUpdatedState(onTrim)
     val addMedia by rememberUpdatedState(onAddMedia)
     val transition by rememberUpdatedState(onTransition)
+    val transitionsAvailable by rememberUpdatedState(transitionsEnabled)
     val muteTrack by rememberUpdatedState(onMuteTrack)
     val openCover by rememberUpdatedState(onCover)
 
@@ -351,7 +353,7 @@ fun Timeline(
                         }
 
                         if (outcome == Outcome.Tap) {
-                            val tapped = buttonAt(view, layout, down.position, ::xOf, this)
+                            val tapped = buttonAt(view, layout, down.position, ::xOf, this, transitionsAvailable)
                             when (tapped) {
                                 is TimelineButton.Add -> addMedia()
                                 is TimelineButton.Cut -> transition(tapped.nextClipId)
@@ -483,9 +485,9 @@ fun Timeline(
                     )
                 }
             }
-            if (main != null) drawMainExtras(measurer, words, glyphs, media, view, main, selected, cover, ::x)
+            if (main != null) drawMainExtras(measurer, words, glyphs, media, view, main, selected, cover, ::x, transitionsEnabled)
 
-            // The selection: a thick lime frame and chunky white handles.
+            // The selection: a thick cyan frame and chunky white handles.
             val chosen = view.clip(selected)
             if (chosen != null && moving?.clipId != chosen.id) {
                 layout.rows.getOrNull(layout.rowOfTrack(chosen.trackId))?.let { row ->
@@ -523,7 +525,7 @@ fun Timeline(
 
         drawRuler(measurer, position, scale, centre)
 
-        // The playhead: a 2dp lime line with a knob that springs under a finger.
+        // The playhead: a 2dp cyan line with a knob that springs under a finger.
         val head = ConcatColors.accent
         val knobY = RULER.toPx() - 7.dp.toPx()
         drawLine(head, Offset(centre, knobY), Offset(centre, size.height), strokeWidth = 2.dp.toPx())
@@ -597,12 +599,13 @@ private fun buttonAt(
     at: Offset,
     x: (Double) -> Float,
     density: androidx.compose.ui.unit.Density,
+    transitionsEnabled: Boolean,
 ): TimelineButton? = with(density) {
     val main = layout.main ?: return null
     val reach = 10.dp.toPx()
     val clips = view.clips.filter { it.trackId == main.trackId }.sortedBy { it.start }
     // The transition buttons sit on the cuts, half over each clip.
-    if (abs(at.y - main.centre) < CUT_BUTTON.toPx() / 2 + reach) {
+    if (transitionsEnabled && abs(at.y - main.centre) < CUT_BUTTON.toPx() / 2 + reach) {
         for (i in 0 until clips.size - 1) {
             val a = clips[i]
             val b = clips[i + 1]
@@ -854,15 +857,15 @@ private fun DrawScope.drawWaveform(media: MediaCache, projectPath: String, file:
     }
 }
 
-/** The selected clip's frame: 3dp lime, white handles outside each end, and its length. */
+/** The selected clip's frame: 3dp cyan, white handles outside each end, and its length. */
 private fun DrawScope.drawSelection(measurer: TextMeasurer, clip: Clip, left: Float, right: Float, row: LaneRow, alpha: Float) {
     if (right < -HANDLE.toPx() || left > size.width + HANDLE.toPx()) return
     val stroke = 3.dp.toPx()
     val top = row.top - stroke / 2f
     val bottom = row.bottom + stroke / 2f
-    val lime = ConcatColors.accent.copy(alpha = alpha)
+    val accent = ConcatColors.accent.copy(alpha = alpha)
     drawRoundRect(
-        lime,
+        accent,
         Offset(left, top),
         Size(max(2f, right - left), bottom - top),
         CornerRadius(2.dp.toPx()),
@@ -915,6 +918,7 @@ private fun DrawScope.drawMainExtras(
     selected: String?,
     cover: ImageBitmap?,
     x: (Double) -> Float,
+    transitionsEnabled: Boolean,
 ) {
     val clips = view.clips.filter { it.trackId == main.trackId }.sortedBy { it.start }
 
@@ -961,25 +965,27 @@ private fun DrawScope.drawMainExtras(
     }
 
     // A transition button on every cut between two clips that touch.
-    val transitions = view.clips.filter { it.kind == ClipKind.Transition }
-    for (i in 0 until clips.size - 1) {
-        val a = clips[i]
-        val b = clips[i + 1]
-        if (abs(a.end - b.start) > 1e-3) continue
-        if (a.id == selected || b.id == selected) continue
-        val cx = x(b.start)
-        if (cx < -20 || cx > size.width + 20) continue
-        val s = CUT_BUTTON.toPx()
-        val has = transitions.any { it.start <= b.start + 1e-3 && it.end >= b.start - 1e-3 }
-        drawRoundRect(
-            if (has) ConcatColors.accent else Color.White,
-            Offset(cx - s / 2, main.centre - s / 2),
-            Size(s, s),
-            CornerRadius(5.dp.toPx()),
-        )
-        drawRoundRect(ConcatColors.page.copy(alpha = 0.5f), Offset(cx - s / 2, main.centre - s / 2), Size(s, s), CornerRadius(5.dp.toPx()), style = Stroke(1.dp.toPx()))
-        val g = 14.dp.toPx()
-        glyph(glyphs.transition, Offset(cx - g / 2, main.centre - g / 2), g, ConcatColors.onAccent)
+    if (transitionsEnabled) {
+        val transitions = view.clips.filter { it.kind == ClipKind.Transition }
+        for (i in 0 until clips.size - 1) {
+            val a = clips[i]
+            val b = clips[i + 1]
+            if (abs(a.end - b.start) > 1e-3) continue
+            if (a.id == selected || b.id == selected) continue
+            val cx = x(b.start)
+            if (cx < -20 || cx > size.width + 20) continue
+            val s = CUT_BUTTON.toPx()
+            val has = transitions.any { it.start <= b.start + 1e-3 && it.end >= b.start - 1e-3 }
+            drawRoundRect(
+                if (has) ConcatColors.accent else Color.White,
+                Offset(cx - s / 2, main.centre - s / 2),
+                Size(s, s),
+                CornerRadius(5.dp.toPx()),
+            )
+            drawRoundRect(ConcatColors.page.copy(alpha = 0.5f), Offset(cx - s / 2, main.centre - s / 2), Size(s, s), CornerRadius(5.dp.toPx()), style = Stroke(1.dp.toPx()))
+            val g = 14.dp.toPx()
+            glyph(glyphs.transition, Offset(cx - g / 2, main.centre - g / 2), g, ConcatColors.onAccent)
+        }
     }
 
     // "+" after the last clip: more media.

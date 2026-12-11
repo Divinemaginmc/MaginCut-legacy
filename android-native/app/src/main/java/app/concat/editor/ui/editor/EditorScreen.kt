@@ -153,9 +153,10 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
     var menu by remember { mutableStateOf(Menu.Root) }
     var panel by remember {
         mutableStateOf(
-            when (startTool) {
-                "captions" -> Panel.Captions
-                "speech" -> Panel.Speech
+            when {
+                !model.hasNativeEngine -> null
+                startTool == "captions" -> Panel.Captions
+                startTool == "speech" -> Panel.Speech
                 else -> null
             },
         )
@@ -217,7 +218,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
     // Opened for captions on a project with nothing in it to caption (the
     // home's Auto captions): the video is asked for first, then the
     // captions open on it. Cancelling the pick still opens the captions.
-    var askedForVideo by remember { mutableStateOf(startTool != "captions") }
+    var askedForVideo by remember { mutableStateOf(startTool != "captions" || !model.hasNativeEngine) }
     val pickForCaptions = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.import(listOf(uri), audio = false)
         panel = Panel.Captions
@@ -248,7 +249,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
             TopBar(
                 name = view?.name ?: "",
                 resolution = view?.let { resolutionLabel(it) } ?: "",
-                canExport = view != null && view.clips.isNotEmpty(),
+                canExport = model.hasNativeEngine && view != null && view.clips.isNotEmpty(),
                 onClose = { model.close(onClosed) },
                 onRename = { renaming = true },
                 onExport = { exporting = true },
@@ -266,6 +267,16 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                     val (w, h) = if (roomW / roomH > aspect) Pair(roomH * aspect, roomH) else Pair(roomW, roomW / aspect)
                     Box(Modifier.size(w, h).background(Color.Black)) {
                         PreviewSurface(model, Modifier.fillMaxSize())
+                        if (!model.hasNativeEngine) {
+                            Text(
+                                stringResource(R.string.phoneProjects_inMemory),
+                                style = ConcatType.caption,
+                                color = ConcatColors.fgMuted,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp)
+                                    .clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised.copy(alpha = 0.92f))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                            )
+                        }
                         if (ui.previewSlower) SlowerPreviewNote(Modifier.align(Alignment.BottomCenter))
                         PreviewOverlay(
                             view = view,
@@ -341,6 +352,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 model.select(next)
                                 panel = Panel.Transitions
                             },
+                            transitionsEnabled = model.hasNativeEngine,
                             onMuteTrack = model::setTrackSoundMuted,
                             onCover = {
                                 model.select(null)
@@ -432,6 +444,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 catalogueAdjust = adjust
                                 catalogueShelf = shelf
                             },
+                            hasNativeEngine = model.hasNativeEngine,
                             model = model,
                         ),
                     )
@@ -504,7 +517,7 @@ private fun TopBar(
         }
         if (resolution.isNotEmpty()) {
             Box(
-                Modifier.height(28.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
+                Modifier.height(44.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
                     .clickable(onClickLabel = stringResource(R.string.phoneEditor_exportSettings), onClick = onExport).padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -515,7 +528,7 @@ private fun TopBar(
             }
         }
         Spacer(Modifier.width(Spacing.sm))
-        AccentButton(stringResource(R.string.common_export), onExport, enabled = canExport, height = 32.dp, modifier = Modifier.padding(end = Spacing.xs))
+        AccentButton(stringResource(R.string.common_export), onExport, enabled = canExport, height = 44.dp, modifier = Modifier.padding(end = Spacing.xs))
     }
 }
 
@@ -534,34 +547,36 @@ private fun Transport(
     onKeyframe: () -> Unit,
     onFullscreen: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().height(Dimens.transport).padding(horizontal = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = ConcatColors.fg)) { append(shortTimecode(position)) }
-                withStyle(SpanStyle(color = ConcatColors.fgDim)) { append(" / " + shortTimecode(duration)) }
-            },
-            style = ConcatType.timecode,
-            modifier = Modifier.weight(1f),
-        )
-        IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, stringResource(if (playing) R.string.previewPane_pause else R.string.previewPane_play), onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            if (keyframe != null) {
-                IconAction(
-                    if (keyframe) ConcatIcons.KeyframeFilled else ConcatIcons.Keyframe,
-                    stringResource(R.string.phoneEditor_keyframe),
-                    onKeyframe,
-                    tint = if (keyframe) ConcatColors.accent else ConcatColors.fg,
-                    size = 18.dp,
-                    box = 36.dp,
-                )
+    BoxWithConstraints(Modifier.fillMaxWidth().height(Dimens.transport).padding(horizontal = Spacing.md)) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = ConcatColors.fg)) { append(shortTimecode(position)) }
+                    withStyle(SpanStyle(color = ConcatColors.fgDim)) { append(" / " + shortTimecode(duration)) }
+                },
+                style = ConcatType.timecode,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.weight(1f),
+            )
+            IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, stringResource(if (playing) R.string.previewPane_pause else R.string.previewPane_play), onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
+            Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (keyframe != null && maxWidth >= 340.dp) {
+                    IconAction(
+                        if (keyframe) ConcatIcons.KeyframeFilled else ConcatIcons.Keyframe,
+                        stringResource(R.string.phoneEditor_keyframe),
+                        onKeyframe,
+                        tint = if (keyframe) ConcatColors.accent else ConcatColors.fg,
+                        size = 18.dp,
+                        box = 44.dp,
+                    )
+                }
+                IconAction(ConcatIcons.Undo, stringResource(R.string.studio_undo), onUndo, enabled = canUndo, size = 20.dp, box = 44.dp)
+                IconAction(ConcatIcons.Redo, stringResource(R.string.studio_redo), onRedo, enabled = canRedo, size = 20.dp, box = 44.dp)
+                IconAction(ConcatIcons.Maximize, stringResource(if (fullscreen) R.string.phoneEditor_leaveFullScreen else R.string.phoneEditor_fullScreen), onFullscreen, size = 18.dp, box = 44.dp,
+                    tint = if (fullscreen) ConcatColors.accent else ConcatColors.fg)
             }
-            IconAction(ConcatIcons.Undo, stringResource(R.string.studio_undo), onUndo, enabled = canUndo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Redo, stringResource(R.string.studio_redo), onRedo, enabled = canRedo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Maximize, stringResource(if (fullscreen) R.string.phoneEditor_leaveFullScreen else R.string.phoneEditor_fullScreen), onFullscreen, size = 18.dp, box = 36.dp,
-                tint = if (fullscreen) ConcatColors.accent else ConcatColors.fg)
         }
     }
 }
@@ -612,6 +627,7 @@ private class ToolActions(
     val selectMain: () -> Unit,
     val split: () -> Unit,
     val catalogue: (Shelf, Boolean) -> Unit,
+    val hasNativeEngine: Boolean,
     val model: EditorViewModel,
 )
 
@@ -620,57 +636,60 @@ private class ToolActions(
 private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: Panel?, actions: ToolActions): List<Tool> {
     val a = actions
     val m = a.model
+    val native = a.hasNativeEngine
     fun open(which: Panel) = { a.openPanel(which) }
     if (selected == null) {
         return when (menu) {
-            Menu.Root -> listOf(
+            Menu.Root -> listOfNotNull(
                 Tool(ConcatIcons.Razor, stringResource(R.string.titleBar_edit), onClick = a.selectMain),
                 Tool(ConcatIcons.Music, stringResource(R.string.common_audio)) { a.setMenu(Menu.Audio) },
                 Tool(ConcatIcons.TextMark, stringResource(R.string.common_text)) { a.setMenu(Menu.Text) },
                 Tool(ConcatIcons.Sticker, stringResource(R.string.mediaPane_stickers), active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
                 Tool(ConcatIcons.Image, stringResource(R.string.phoneEditor_overlay), onClick = a.addOverlay),
-                Tool(ConcatIcons.Sparkle, stringResource(R.string.common_effects), active = panel == Panel.Effects) {
+                if (native) Tool(ConcatIcons.Sparkle, stringResource(R.string.common_effects), active = panel == Panel.Effects, onClick = {
                     a.selectMain()
                     a.openPanel(Panel.Effects)
-                },
-                Tool(ConcatIcons.Filter, stringResource(R.string.mediaPane_filters), active = panel == Panel.Filters) {
+                }) else null,
+                if (native) Tool(ConcatIcons.Filter, stringResource(R.string.mediaPane_filters), active = panel == Panel.Filters, onClick = {
                     a.selectMain()
                     a.openPanel(Panel.Filters)
-                },
-                Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Transition, stringResource(R.string.mediaPane_transitions), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
+                }) else null,
+                if (native) Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)) else null,
+                if (native) Tool(ConcatIcons.Transition, stringResource(R.string.mediaPane_transitions), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)) else null,
                 Tool(ConcatIcons.Fit, stringResource(R.string.phoneEditor_aspect), active = panel == Panel.Aspect, onClick = open(Panel.Aspect)),
                 Tool(ConcatIcons.Slot, stringResource(R.string.clipInspector_background), active = panel == Panel.Background, onClick = open(Panel.Background)),
-                Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust)) {
+                if (native) Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust), onClick = {
                     a.selectMain()
                     a.catalogue(Shelf.Effects, true)
-                },
+                }) else null,
                 Tool(ConcatIcons.Import, stringResource(R.string.common_media), onClick = a.addMedia),
             )
-            Menu.Audio -> listOf(
+            Menu.Audio -> listOfNotNull(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
                 Tool(ConcatIcons.Import, stringResource(R.string.sounds_sounds), onClick = a.addAudio),
                 Tool(ConcatIcons.Mic, stringResource(R.string.voiceover_title), active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
-                Tool(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), active = panel == Panel.Speech, onClick = open(Panel.Speech)),
-                Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                if (native) Tool(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), active = panel == Panel.Speech, onClick = open(Panel.Speech)) else null,
+                if (native) Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)) else null,
             )
-            Menu.Text -> listOf(
+            Menu.Text -> listOfNotNull(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
                 Tool(ConcatIcons.Plus, stringResource(R.string.phonePanels_addText), active = panel == Panel.TextNew, onClick = open(Panel.TextNew)),
-                Tool(ConcatIcons.Rows, stringResource(R.string.mediaPane_autoCaptions), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), active = panel == Panel.Speech, onClick = open(Panel.Speech)),
+                if (native) Tool(ConcatIcons.Rows, stringResource(R.string.mediaPane_autoCaptions), active = panel == Panel.Captions, onClick = open(Panel.Captions)) else null,
+                if (native) Tool(ConcatIcons.Waveform, stringResource(R.string.speech_textToSpeech), active = panel == Panel.Speech, onClick = open(Panel.Speech)) else null,
             )
         }
     }
     val back = Tool(ConcatIcons.ChevronLeft, "", onClick = a.deselect)
     if (selected.kind == ClipKind.Transition) {
-        return listOf(
-            back,
-            Tool(ConcatIcons.Transition, stringResource(R.string.phoneEditor_change), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
-            Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust)) { a.catalogue(Shelf.Transitions, true) },
-            Tool(ConcatIcons.Copy, stringResource(R.string.studio_duplicate), onClick = m::duplicate),
-            Tool(ConcatIcons.Trash, stringResource(R.string.common_delete), onClick = m::delete),
-        )
+        return buildList {
+            add(back)
+            if (native) {
+                add(Tool(ConcatIcons.Transition, stringResource(R.string.phoneEditor_change), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
+                add(Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust)) { a.catalogue(Shelf.Transitions, true) })
+            }
+            add(Tool(ConcatIcons.Copy, stringResource(R.string.studio_duplicate), onClick = m::duplicate))
+            add(Tool(ConcatIcons.Trash, stringResource(R.string.common_delete), onClick = m::delete))
+        }
     }
     val picture = selected.kind == ClipKind.Video || selected.kind == ClipKind.Image
     val sound = selected.kind == ClipKind.Video || selected.kind == ClipKind.Audio
@@ -684,16 +703,16 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
         if (sound) add(Tool(ConcatIcons.Curves, stringResource(R.string.motion_fade), active = panel == Panel.Fade, onClick = open(Panel.Fade)))
         add(Tool(ConcatIcons.Trash, stringResource(R.string.common_delete), onClick = m::delete))
         add(Tool(ConcatIcons.Copy, stringResource(R.string.studio_duplicate), onClick = m::duplicate))
-        add(Tool(ConcatIcons.Sparkle, stringResource(R.string.common_effects), active = panel == Panel.Effects, onClick = open(Panel.Effects)))
-        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Filter, stringResource(R.string.mediaPane_filters), active = panel == Panel.Filters, onClick = open(Panel.Filters)))
-        add(Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust)) { a.catalogue(Shelf.Effects, true) })
+        if (native) add(Tool(ConcatIcons.Sparkle, stringResource(R.string.common_effects), active = panel == Panel.Effects, onClick = open(Panel.Effects)))
+        if (native && selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Filter, stringResource(R.string.mediaPane_filters), active = panel == Panel.Filters, onClick = open(Panel.Filters)))
+        if (native) add(Tool(ConcatIcons.Sliders, stringResource(R.string.common_adjust)) { a.catalogue(Shelf.Effects, true) })
         if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Eye, stringResource(R.string.common_opacity), active = panel == Panel.Opacity, onClick = open(Panel.Opacity)))
         if (picture) add(Tool(ConcatIcons.FlipH, stringResource(R.string.motion_flip), active = selected.flipH, onClick = m::flip))
         if (selected.placeable) add(Tool(ConcatIcons.Wand, stringResource(R.string.phoneClipLook_animation), active = panel == Panel.Animation, onClick = open(Panel.Animation)))
         if (picture) add(Tool(ConcatIcons.Frame, stringResource(R.string.clipInspector_crop), active = panel == Panel.Crop, onClick = open(Panel.Crop)))
         if (picture) add(Tool(ConcatIcons.MaskCircle, stringResource(R.string.mask_title), active = panel == Panel.Mask, onClick = open(Panel.Mask)))
-        if (picture) add(Tool(ConcatIcons.Pause, stringResource(R.string.timelinePane_freeze), onClick = m::freeze))
-        if (selected.kind == ClipKind.Video || selected.kind == ClipKind.Audio) {
+        if (native && picture) add(Tool(ConcatIcons.Pause, stringResource(R.string.timelinePane_freeze), onClick = m::freeze))
+        if (native && (selected.kind == ClipKind.Video || selected.kind == ClipKind.Audio)) {
             val running = a.reversing
             when {
                 running?.first == selected.id ->
@@ -709,8 +728,8 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
         }
         if (selected.kind == ClipKind.Video) add(Tool(if (selected.muted) ConcatIcons.VolumeOff else ConcatIcons.Volume, stringResource(if (selected.muted) R.string.phoneEditor_unmute else R.string.studio_mute), onClick = m::toggleMute))
         if (selected.placeable) add(Tool(ConcatIcons.Reset, stringResource(R.string.phoneCommon_reset), enabled = moved, onClick = m::resetTransform))
-        if (selected.kind.hasSound) add(Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)))
-        if (picture && selected.trackId == mainTrackId) add(Tool(ConcatIcons.Transition, stringResource(R.string.clipInspector_transition), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
+        if (native && selected.kind.hasSound) add(Tool(ConcatIcons.Rows, stringResource(R.string.captions_captions), active = panel == Panel.Captions, onClick = open(Panel.Captions)))
+        if (native && picture && selected.trackId == mainTrackId) add(Tool(ConcatIcons.Transition, stringResource(R.string.clipInspector_transition), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
     }
 }
 
@@ -738,7 +757,7 @@ private fun InlineTextEditor(clip: Clip, frameWidth: Dp, frameHeight: Dp, onDone
                 .fillMaxWidth().padding(horizontal = Spacing.lg).focusRequester(focus),
         )
         Box(
-            Modifier.align(Alignment.TopEnd).padding(Spacing.sm).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
+            Modifier.align(Alignment.TopEnd).padding(Spacing.sm).size(44.dp).clip(CircleShape).background(ConcatColors.accent)
                 .clickable(onClickLabel = stringResource(R.string.phoneCommon_done)) { onDone(content) },
             contentAlignment = Alignment.Center,
         ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = stringResource(R.string.phoneCommon_done)) }

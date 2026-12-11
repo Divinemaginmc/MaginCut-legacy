@@ -1,24 +1,32 @@
-# Magin Cut
+# MaginCut
 
-**Magin Cut** is an open-source, vertical-first video editor built for **9:16** edits on Android—especially modest phones with **4 GB of RAM**. Most mobile editors either lock basic exports behind subscriptions, stamp watermarks on finished clips, or bury simple cuts under cluttered menus. Most desktop editors assume a keyboard, a mouse, and gigabytes of spare memory. Magin Cut aims for the gap in between: thumb-friendly controls, predictable exports, and zero paywalls.
+MaginCut is a native Android video editor built on the Concat editor and its Rust media engine. The phone UI is Kotlin and Jetpack Compose; the editor, timeline, and project model use Concat's JSON API and native preview/export engine.
 
-Instead of inventing a media engine from scratch, Magin Cut builds on proven parts. Timeline handling, effects, transitions, and title presets are organized around a clean asset pack rather than scattered across interface files. Every new project starts at **1080×1920** so framing, safe zones, and pacing make sense from frame one instead of feeling like a cropped widescreen sequence.
+The Android app is under [`android-native/`](android-native/). It opens directly into a portrait-first workflow, includes a bundled three-clip 9:16 demo, and supports media picking, timeline edits, playback, undo/redo, and export when the native engine is present.
 
-## What Makes It Different
+## Build Android
 
-- **Built for tight memory:** Heavy optional models stay out of the base app so trimming, layering effects, and exporting do not choke a 4 GB device.
-- **Structured edits over lock-in:** Reusable presets expose clean parameters, making it easy to drive cuts, effect IDs, and text timing from a plain JSON edit plan.
-- **No API keys required:** Automation hooks work with pasted plans rather than forcing paid keys or background accounts into the app.
-- **Cloud-compiled APKs:** Builds run through GitHub Actions so changes can be tested on a real phone without compiling locally.
+Requirements: JDK 17, Android SDK 35, and the Android NDK version declared in `android-native/app/build.gradle.kts`.
 
-## How the Repo Is Organized
+```sh
+cd android-native
+./gradlew :app:assembleDebug
+```
 
-Magin Cut keeps active app code separate from reference material. Incoming pieces from `Absolution-` and `Concat` live in isolated staging folders until their presets, shaders, or schemas are verified. Unused code gets pruned early so the project stays readable for both humans and coding agents.
+That debug build can compile without the Rust bindings, but it uses an in-memory development engine: the preview is a placeholder, demo playback and simulated AI/filter tools are unavailable, and export is intentionally refused. For real media preview and export, build the Concat mobile engine and then the app:
 
-## Project Status
+```sh
+cd android-native
+./build-rust.sh release
+./gradlew :app:assembleDebug
+```
 
-Magin Cut is in active early setup: locking down a reliable Android APK build first, then trimming defaults, harvesting assets, and shaping the mobile timeline.
+The release variant refuses to build without the native engine. See [`android-native/README.md`](android-native/README.md) for engine, emulator, and signing details. This checkout does not include a prebuilt APK.
 
-## License & Attribution
+## Product direction
 
-Magin Cut incorporates components from **Concat** and follows **AGPL-3.0** requirements. Copyright notices, license text, and source availability stay intact as the project grows.
+The interface uses charcoal surfaces, cyan actions, a 9:16 preview with safe-zone guides, tabular timecodes, and touch-first timeline controls. The bundled demo media is generated locally and included as three short H.264 video clips.
+
+## License & attribution
+
+MaginCut is based on Concat and retains its AGPL-3.0-or-later notices and attribution. See the source headers and license files for details.

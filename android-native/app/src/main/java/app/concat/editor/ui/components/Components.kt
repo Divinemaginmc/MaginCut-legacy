@@ -58,7 +58,7 @@ fun ConcatIcon(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = C
     Icon(icon, contentDescription = label, tint = tint, modifier = modifier.size(size))
 }
 
-/** A round icon button: 40dp to touch, the glyph at 22. */
+/** A round icon button: 44dp to touch, the glyph at 22. */
 @Composable
 fun IconAction(
     icon: ImageVector,
@@ -68,7 +68,7 @@ fun IconAction(
     enabled: Boolean = true,
     tint: Color = ConcatColors.fg,
     size: Dp = 22.dp,
-    box: Dp = 40.dp,
+    box: Dp = 44.dp,
 ) {
     Box(
         modifier
@@ -80,7 +80,7 @@ fun IconAction(
     ) { ConcatIcon(icon, tint = tint, size = size, label = label) }
 }
 
-/** The primary action: solid lime, dark ink. */
+/** The primary action: solid cyan, dark ink. */
 @Composable
 fun AccentButton(
     text: String,
@@ -88,7 +88,7 @@ fun AccentButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    height: Dp = 40.dp,
+    height: Dp = 44.dp,
 ) {
     Row(
         modifier
@@ -111,7 +111,7 @@ fun AccentButton(
 
 /** A quiet action: raised surface, light text. */
 @Composable
-fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, height: Dp = 40.dp) {
+fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, height: Dp = 44.dp) {
     Row(
         modifier
             .height(height)
@@ -131,13 +131,13 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** A choice among a few: lime outline and text when picked. */
+/** A choice among a few: cyan outline and text when picked. */
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
-            .height(32.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(if (selected) ConcatColors.accentSoft else ConcatColors.raised)
             .border(1.dp, if (selected) ConcatColors.accent else Color.Transparent, shape)
@@ -150,7 +150,7 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
     }
 }
 
-/** A labelled slider with its value on the right, lime on a dark rail. */
+/** A labelled slider with its value on the right, cyan on a dark rail. */
 @Composable
 fun ValueSlider(
     label: String,
@@ -180,7 +180,7 @@ fun ValueSlider(
                 activeTickColor = ConcatColors.onAccent,
                 inactiveTickColor = ConcatColors.fgDim,
             ),
-            modifier = Modifier.height(36.dp),
+            modifier = Modifier.heightIn(min = 44.dp),
         )
     }
 }
@@ -228,7 +228,7 @@ fun ToolPanel(
             actions()
             if (onConfirm != null) {
                 Box(
-                    Modifier.padding(end = Spacing.xs).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
+                    Modifier.padding(end = Spacing.xs).size(44.dp).clip(CircleShape).background(ConcatColors.accent)
                         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.phoneCommon_done), onClick = onConfirm),
                     contentAlignment = Alignment.Center,
                 ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = stringResource(R.string.phoneCommon_done)) }

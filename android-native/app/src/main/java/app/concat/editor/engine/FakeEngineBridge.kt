@@ -27,8 +27,8 @@ import org.json.JSONObject
  * build that has no native library. It speaks the same requests and
  * commands the real API does, for the ones the app sends, so the app above
  * it is the app that runs on the engine. Projects live as JSON in their
- * folders, recents in the config folder; the preview is a placeholder
- * painted on the Surface; an export copies the first video.
+ * folders and recents in the config folder. The preview is a placeholder
+ * painted on the Surface; export is refused because this bridge cannot render.
  */
 class FakeEngineBridge(context: Context) : EngineBridge {
     override val isFake = true
@@ -935,41 +935,8 @@ class FakeEngineBridge(context: Context) : EngineBridge {
     // -- export -------------------------------------------------------------
 
     private fun export(request: JSONObject): JSONObject {
-        val session = session(request)
-        val output = request.getString("output")
-        val job = "j${nextJob++}"
-        val source = session.media.objectsList().firstOrNull { it.getString("kind") == "video" }?.getString("path")
-        val settings = session.view.getJSONObject("settings")
-        val width = request.optInt("width", settings.getInt("width"))
-        val height = request.optInt("height", settings.getInt("height"))
-        val total = max(1, (session.clipList().maxOfOrNull { it.end() } ?: 1.0).times(30).toInt())
-        val path = session.path
-        thread(name = "fake-export-$job") {
-            fun send(event: JSONObject) = _events.tryEmit(event.put("job", job).put("path", path).toString())
-            var frame = 0
-            while (frame < total) {
-                if (synchronized(this) { cancelled.remove(job) }) {
-                    send(JSONObject().put("event", "export.failed").put("error", JSONObject().put("code", "cancelled").put("message", "The export was cancelled.")))
-                    return@thread
-                }
-                frame = min(total, frame + max(1, total / 60))
-                send(JSONObject().put("event", "export.progress").put("frame", frame).put("total", total).put("stage", "video"))
-                Thread.sleep(50)
-            }
-            if (source == null) {
-                send(JSONObject().put("event", "export.failed").put("error", JSONObject().put("code", "failed")
-                    .put("message", "The in-memory engine renders nothing; it copies the first video, and there is none.")))
-                return@thread
-            }
-            try {
-                File(output).parentFile?.mkdirs()
-                File(source).copyTo(File(output), overwrite = true)
-                send(JSONObject().put("event", "export.done").put("output", output).put("width", width).put("height", height))
-            } catch (failure: Exception) {
-                send(JSONObject().put("event", "export.failed").put("error", JSONObject().put("code", "failed").put("message", failure.message ?: "copy failed")))
-            }
-        }
-        return JSONObject().put("job", job).put("path", path).put("output", output)
+        session(request)
+        throw Refusal("unavailable", "Export requires the native Concat engine. This in-memory build cannot render video.")
     }
 
     /** A snapshot of what the preview draws: the open project's view. */
